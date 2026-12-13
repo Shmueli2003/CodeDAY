@@ -1,0 +1,13 @@
+[ {
+  "building" : 72,
+  "number" : 101,
+  "capacity" : 4
+}, {
+  "building" : 72,
+  "number" : 102,
+  "capacity" : 8
+}, {
+  "building" : 35,
+  "number" : 101,
+  "capacity" : 6
+} ]

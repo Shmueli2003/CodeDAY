@@ -1,0 +1,19 @@
+[ {
+  "idNumber" : "111111118",
+  "firstName" : "Noa",
+  "lastName" : "Levi",
+  "email" : "noa.levi@campus.ac.il",
+  "role" : "STUDENT"
+}, {
+  "idNumber" : "222222226",
+  "firstName" : "Yossi",
+  "lastName" : "Cohen",
+  "email" : "yossi.cohen@campus.ac.il",
+  "role" : "STUDENT"
+}, {
+  "idNumber" : "333333334",
+  "firstName" : "Dana",
+  "lastName" : "Mizrahi",
+  "email" : "dana.mizrahi@campus.ac.il",
+  "role" : "ADMIN"
+} ]
