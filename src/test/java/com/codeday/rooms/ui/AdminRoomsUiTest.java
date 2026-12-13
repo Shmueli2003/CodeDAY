@@ -91,7 +91,22 @@ class AdminRoomsUiTest extends UiTestBase {
 
 		assertThat(roomsPanel().getByRole(AriaRole.ALERT))
 				.hasText("בניין, מספר חדר וקיבולת צריכים להיות מספרים שלמים וחיוביים");
+		// The form caught it, not the server: the server's answer would not mark the field.
+		assertThat(field(roomsPanel(), "קיבולת")).hasAttribute("aria-invalid", "true");
+		assertThat(field(roomsPanel(), "קיבולת")).isFocused();
 		assertThat(rooms.findAll()).isEmpty();
+	}
+
+	@Test
+	void withNoRoomsYetTheAvailabilityFormWaitsForOne() {
+		logIn(ADMIN_ID, ADMIN_EMAIL);
+
+		assertThat(roomsPanel().getByText("עוד אין חדרים. אפשר להוסיף חדר בטופס למעלה.")).isVisible();
+		assertThat(button(roomsPanel(), "הוספת זמינות")).isDisabled();
+
+		addRoom("72", "101", "10");
+
+		assertThat(button(roomsPanel(), "הוספת זמינות")).isEnabled();
 	}
 
 	@Test

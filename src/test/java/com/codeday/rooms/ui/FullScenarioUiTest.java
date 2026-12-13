@@ -61,10 +61,8 @@ class FullScenarioUiTest extends UiTestBase {
 		searchFor(yossi, "2");
 		Locator yossiSearch = panel(yossi, "חיפוש חדר");
 		assertThat(yossiSearch.getByText("אין חדר פנוי בזמן הזה")).isVisible();
-		button(yossiSearch, "מעבר לרשימת ההמתנה").click();
+		button(yossiSearch, "רשימת המתנה לחדר 72-101").click();
 		Locator waitlist = panel(yossi, "רשימת המתנה");
-		field(waitlist, "בניין").fill("72");
-		field(waitlist, "חדר").fill("101");
 		button(waitlist, "הצטרפות לרשימת ההמתנה").click();
 		assertThat(waitlist.getByRole(AriaRole.STATUS))
 				.hasText("נוספת לרשימת ההמתנה לחדר 72-101 ב-10/01/2027, 10:00–12:00");
