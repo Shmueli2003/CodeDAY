@@ -119,6 +119,7 @@ class SearchAndBookUiTest extends UiTestBase {
 	void aRoomBookedBySomeoneElseMeanwhileShowsAClearMessage() {
 		logIn(DANA_ID, DANA_EMAIL);
 		searchFor("2027-01-10", "10:00", "12:00", "4");
+		assertThat(results()).hasCount(2);
 		// Yossi books 72-101 while Dana is still looking at the results.
 		bookings.saveAll(List.of(new Booking("b-yossi", YOSSI_ID, 72, 101, DAY,
 				LocalTime.of(11, 0), LocalTime.of(13, 0), 3, BookingStatus.ACTIVE)));
