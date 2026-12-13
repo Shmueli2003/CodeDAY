@@ -33,6 +33,7 @@ class FindRoomAcceptanceTest extends AcceptanceTestBase {
     }
 
     @Test
+    @Tag("pending") // needs POST /bookings (story 2)
     void roomWithOverlappingBookingIsNotOffered() {
         givenAvailableRoom(1, 101, 8, DAY, at(8), at(18));
         givenBooking(student2, 1, 101, DAY, at(11), at(13), 2);
@@ -40,6 +41,7 @@ class FindRoomAcceptanceTest extends AcceptanceTestBase {
     }
 
     @Test
+    @Tag("pending") // needs POST /bookings (story 2)
     void adjacentBookingDoesNotBlock() {
         givenAvailableRoom(1, 101, 8, DAY, at(8), at(18));
         givenBooking(student2, 1, 101, DAY, at(10), at(12), 2);
