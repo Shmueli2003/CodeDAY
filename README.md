@@ -68,7 +68,9 @@ src/test/java/com/codeday/rooms/
   acceptance/  acceptance tests through the test bridge (Bridge / ProxyBridge / RealBridge)
 ```
 
-The API is described in [docs/API.md](docs/API.md).
+The API is described in [docs/API.md](docs/API.md). The details the requirements
+left open, what we decided for each, and the questions for the lecturer are in
+[docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 
 A full walkthrough of the project in Hebrew (architecture, a request step by step,
 the rules, the tests, a demo script and likely questions) is in
