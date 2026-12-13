@@ -52,9 +52,13 @@ class WaitlistUiTest extends UiTestBase {
 	}
 
 	private void fillWaitlistForm(String from, String to) {
+		fillWaitlistForm("2027-01-10", from, to);
+	}
+
+	private void fillWaitlistForm(String date, String from, String to) {
 		page.getByLabel("בניין").fill("72");
 		page.getByLabel("חדר", new Page.GetByLabelOptions().setExact(true)).fill("101");
-		page.getByLabel("תאריך").fill("2027-01-10");
+		page.getByLabel("תאריך").fill(date);
 		page.getByLabel("משעה").fill(from);
 		page.getByLabel("עד שעה").fill(to);
 		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("הצטרפות לרשימת ההמתנה")).click();
@@ -88,6 +92,18 @@ class WaitlistUiTest extends UiTestBase {
 		fillWaitlistForm("12:00", "10:00");
 
 		assertThat(page.getByRole(AriaRole.ALERT)).hasText("שעת הסיום צריכה להיות אחרי שעת ההתחלה");
+	}
+
+	@Test
+	void aStartTimeThatAlreadyPassedTodayIsCaughtInTheForm() {
+		// The browser's clock, like the server's, stands at 2026-12-14 08:00 in Israel.
+		page.clock().setFixedTime("2026-12-14T06:00:00Z");
+		logIn(DANA_ID, DANA_EMAIL);
+		openTab("רשימת המתנה");
+
+		fillWaitlistForm("2026-12-14", "07:00", "09:00");
+
+		assertThat(page.getByRole(AriaRole.ALERT)).hasText("שעת ההתחלה כבר עברה");
 	}
 
 	@Test
