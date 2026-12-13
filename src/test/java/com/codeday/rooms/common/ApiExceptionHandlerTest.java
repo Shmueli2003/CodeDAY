@@ -67,23 +67,26 @@ class ApiExceptionHandlerTest {
 	}
 
 	@Test
-	void missingParameterIsInvalid() throws Exception {
+	void missingParameterIsInvalidWithAShortMessage() throws Exception {
 		mvc.perform(get("/needs-date"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error").value("INVALID"));
+				.andExpect(jsonPath("$.error").value("INVALID"))
+				.andExpect(jsonPath("$.message").value("Missing parameter: date"));
 	}
 
 	@Test
-	void malformedParameterIsInvalid() throws Exception {
+	void malformedParameterIsInvalidWithAShortMessage() throws Exception {
 		mvc.perform(get("/needs-date").param("date", "not-a-date"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error").value("INVALID"));
+				.andExpect(jsonPath("$.error").value("INVALID"))
+				.andExpect(jsonPath("$.message").value("Invalid value for date"));
 	}
 
 	@Test
-	void malformedJsonIsInvalid() throws Exception {
+	void malformedJsonIsInvalidWithAShortMessage() throws Exception {
 		mvc.perform(post("/needs-body").contentType(MediaType.APPLICATION_JSON).content("{not json"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error").value("INVALID"));
+				.andExpect(jsonPath("$.error").value("INVALID"))
+				.andExpect(jsonPath("$.message").value("Request body is missing or is not valid JSON"));
 	}
 }
