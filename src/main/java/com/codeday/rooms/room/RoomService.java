@@ -27,20 +27,47 @@ public class RoomService {
 		this.lock = lock;
 	}
 
+	/** The longest name, such as "CS1–CS10". */
+	static final int NAME_MAX = 20;
+	/** The longest type, use, furniture or technology text. */
+	static final int DETAIL_MAX = 300;
+
 	public Room addRoom(int building, int number, int capacity) {
-		if (building <= 0 || number <= 0 || capacity <= 0) {
+		return addRoom(new Room(building, number, capacity));
+	}
+
+	/** Adds a room with its optional details, trimmed; a blank detail is left out. */
+	public Room addRoom(Room request) {
+		if (request.building() <= 0 || request.number() <= 0 || request.capacity() <= 0) {
 			throw new AppException(ErrorCode.INVALID, "Building, room number and capacity must be positive");
 		}
-		Room room = new Room(building, number, capacity);
+		Room room = new Room(request.building(), request.number(), request.capacity(),
+				detail("name", request.name(), NAME_MAX),
+				detail("title", request.title(), DETAIL_MAX),
+				detail("usage", request.usage(), DETAIL_MAX),
+				detail("furniture", request.furniture(), DETAIL_MAX),
+				detail("technology", request.technology(), DETAIL_MAX));
 		return lock.inTransaction(() -> {
 			List<Room> all = new ArrayList<>(rooms.findAll());
 			if (all.stream().anyMatch(r -> r.id().equals(room.id()))) {
-				throw new AppException(ErrorCode.DUPLICATE, "Room " + building + "-" + number + " already exists");
+				throw new AppException(ErrorCode.DUPLICATE,
+						"Room " + room.building() + "-" + room.number() + " already exists");
 			}
 			all.add(room);
 			rooms.saveAll(all);
 			return room;
 		});
+	}
+
+	private static String detail(String field, String value, int max) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		String text = value.strip();
+		if (text.length() > max) {
+			throw new AppException(ErrorCode.INVALID, field + " must be at most " + max + " characters");
+		}
+		return text;
 	}
 
 	public List<Room> listRooms() {

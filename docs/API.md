@@ -74,7 +74,7 @@ Throw `new AppException(ErrorCode.X, "message")` before anything is saved;
 | `DELETE /bookings/{id}` | student (owner) | 3 | `204` |
 | `POST /waitlist` `{building, number, date, from, to}` | student | 4 | `201` entry |
 | `GET /notifications` | any | 4 | `200` my notifications |
-| `POST /admin/rooms` `{building, number, capacity}` | admin | 5 | `201` room; `409 DUPLICATE`; `400 INVALID` if a value is missing or not positive |
+| `POST /admin/rooms` `{building, number, capacity, name?, title?, usage?, furniture?, technology?}` | admin | 5 | `201` room; `409 DUPLICATE`; `400 INVALID` if a value is missing or not positive, or a detail is too long |
 | `POST /admin/rooms/{building}/{number}/availability` `{date, from, to}` | admin | 6 | `201` the stored window (after merging); `404` room; `400 INVALID` if from is not before to or the date is past |
 | `GET /rooms/{building}/{number}/availability` | any | 6 | `200` the room's windows by date and time |
 | `POST /test/reset` | none (test mode only) | — | `204`, data equals seed |
@@ -83,6 +83,18 @@ Throw `new AppException(ErrorCode.X, "message")` before anything is saved;
 
 - **Rooms (story 5):** building, number and capacity are positive integers.
   Building and number together identify a room; adding it again is `DUPLICATE`.
+- **Room details (optional):** a room may also have a `name` (such as `M1`, at
+  most 20 characters), a `title` (its type, such as "חדר ישיבות גדול"), a
+  `usage`, its `furniture` and its `technology` (each at most 300 characters).
+  Values are trimmed and a blank value is left out. A room without details is
+  stored and returned with only building, number and capacity, so every room
+  answer (`/rooms`, `/rooms/available`) may or may not carry these fields:
+
+  ```json
+  { "building": 1, "number": 103, "capacity": 10, "name": "M1",
+    "title": "חדר ישיבות גדול", "usage": "ישיבות, פגישות מקוונות…",
+    "furniture": "שולחן גדול וכיסאות, ריהוט אחסון", "technology": "מערכת סיסקו ספארק" }
+  ```
 - **Availability (story 6):** a window is one room, one date, and a time range
   with from before to. Today is allowed, an earlier date is not. A window that
   overlaps or touches an existing window of the same room on the same day is
