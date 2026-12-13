@@ -4,7 +4,7 @@ Code Day project (Fundamentals of Software Engineering). Students find and book
 free study rooms; administrators add rooms and set when they can be booked.
 
 **Stack:** Java 21 · Spring Boot 4 (REST) · Maven wrapper · JSON files (Jackson) ·
-JUnit 5 + AssertJ · Playwright for Java (end-to-end, later).
+JUnit 5 + AssertJ · Playwright for Java (the web UI, end to end).
 
 ## Run
 
@@ -15,7 +15,7 @@ Only a JDK 21 is needed; the Maven wrapper downloads Maven.
 mvnw.cmd spring-boot:run        # Windows
 ```
 
-The API listens on http://localhost:8080. Check it with `GET /api/health`.
+The web UI and the API listen on http://localhost:8080. Check the API with `GET /api/health`.
 
 To allow `POST /api/test/reset` while running locally:
 
@@ -26,8 +26,16 @@ To allow `POST /api/test/reset` while running locally:
 ## Test
 
 ```bash
-./mvnw test       # unit and acceptance tests
+./mvnw test       # unit, acceptance and web UI tests
 ./mvnw verify     # what CI runs
+```
+
+The web UI tests (`src/test/java/com/codeday/rooms/ui`) drive a headless Chromium
+with Playwright. The first run downloads Chromium (about 150 MB), so it needs
+the network. To download it ahead of time:
+
+```bash
+./mvnw -q exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
 ```
 
 CI runs `./mvnw verify` on Ubuntu and Windows for every push to `main` and every

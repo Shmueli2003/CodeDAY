@@ -1,0 +1,590 @@
+/* Tokens from the Figma file "CodeDAY – חדרי לימוד (UI)" (collection "CodeDAY tokens"). */
+:root {
+	--color-bg-page: #f3f5f9;
+	--color-bg-surface: #ffffff;
+	--color-text-primary: #172033;
+	--color-text-muted: #5a6478;
+	--color-text-on-primary: #ffffff;
+	--color-border: #d5dbe5;
+	--color-brand: #2350b8;
+	--color-brand-hover: #1c42a0;
+	--color-brand-subtle: #e8eefb;
+	--color-success-bg: #e5f4ec;
+	--color-success-text: #1b6b45;
+	--color-danger-bg: #fcebea;
+	--color-danger-text: #a3271d;
+
+	--space-4: 4px;
+	--space-8: 8px;
+	--space-12: 12px;
+	--space-16: 16px;
+	--space-20: 20px;
+	--space-24: 24px;
+	--space-32: 32px;
+
+	--radius-sm: 8px;
+	--radius-md: 12px;
+
+	/* Heebo is the design font; the rest are Hebrew-capable fallbacks already on most machines. */
+	--font: "Heebo", "Assistant", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+/* Read by a screen reader, not shown */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	background: var(--color-bg-page);
+	color: var(--color-text-primary);
+	font: 400 16px/24px var(--font);
+}
+
+h1,
+h2,
+p {
+	margin: 0;
+}
+
+.heading-l {
+	font-size: 28px;
+	line-height: 36px;
+	font-weight: 700;
+}
+
+.heading-s {
+	margin: 0;
+	font-size: 16px;
+	line-height: 24px;
+	font-weight: 600;
+}
+
+.heading-m {
+	font-size: 20px;
+	line-height: 28px;
+	font-weight: 600;
+}
+
+.muted {
+	color: var(--color-text-muted);
+}
+
+/* Card */
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-20);
+	padding: var(--space-32);
+	background: var(--color-bg-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+}
+
+/* Fields */
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-20);
+}
+
+.row {
+	display: grid;
+	gap: var(--space-16);
+}
+
+.row-2 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.row-3 {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.row-4 {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-8);
+	min-width: 0;
+}
+
+.field label {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+}
+
+.field input,
+.field select {
+	width: 100%;
+	min-height: 48px;
+	padding: var(--space-12);
+	font: inherit;
+	color: var(--color-text-primary);
+	background: var(--color-bg-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	text-align: right;
+}
+
+.field input::placeholder {
+	color: var(--color-text-muted);
+	opacity: 1;
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+	outline: none;
+	border-color: var(--color-brand);
+	box-shadow: 0 0 0 3px var(--color-brand-subtle);
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+	border-color: var(--color-danger-text);
+}
+
+/* Buttons */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 48px;
+	padding: var(--space-12) var(--space-20);
+	font: 600 16px/24px var(--font);
+	border-radius: var(--radius-sm);
+	border: 1px solid transparent;
+	cursor: pointer;
+}
+
+.btn:focus-visible {
+	outline: 3px solid var(--color-brand-subtle);
+	outline-offset: 2px;
+}
+
+.btn:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+.btn-primary {
+	background: var(--color-brand);
+	color: var(--color-text-on-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+	background: var(--color-brand-hover);
+}
+
+.btn-secondary {
+	background: var(--color-bg-surface);
+	color: var(--color-text-primary);
+	border-color: var(--color-border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+	background: var(--color-bg-page);
+}
+
+.btn-danger {
+	background: var(--color-danger-text);
+	color: var(--color-text-on-primary);
+}
+
+.btn-danger:hover:not(:disabled) {
+	background: #861f17;
+}
+
+.btn-block {
+	width: 100%;
+}
+
+/* Alerts */
+.alert {
+	display: flex;
+	align-items: center;
+	gap: var(--space-8);
+	padding: var(--space-12) var(--space-16);
+	border-radius: var(--radius-sm);
+}
+
+.alert-icon {
+	flex: none;
+	width: 20px;
+	height: 20px;
+}
+
+.alert-error {
+	background: var(--color-danger-bg);
+	color: var(--color-danger-text);
+}
+
+.alert-success {
+	background: var(--color-success-bg);
+	color: var(--color-success-text);
+}
+
+/* Login */
+.login-screen {
+	display: grid;
+	place-items: center;
+	min-height: 100vh;
+	padding: var(--space-24);
+}
+
+.login-card {
+	width: min(420px, 100%);
+}
+
+/* App header */
+.app-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-16);
+	padding: var(--space-16) var(--space-32);
+	background: var(--color-bg-surface);
+	border-bottom: 1px solid var(--color-border);
+}
+
+.brand,
+.user {
+	display: flex;
+	align-items: center;
+	gap: var(--space-12);
+}
+
+.user {
+	gap: var(--space-16);
+}
+
+.logo {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: var(--radius-sm);
+	background: var(--color-brand);
+	color: var(--color-text-on-primary);
+}
+
+.logo svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Tabs */
+.tabs {
+	display: flex;
+	gap: 0;
+	padding: 0 var(--space-32);
+	background: var(--color-bg-surface);
+	border-bottom: 1px solid var(--color-border);
+	overflow-x: auto;
+}
+
+.tabs [role="tab"] {
+	padding: var(--space-12) var(--space-16);
+	font: 500 16px/24px var(--font);
+	color: var(--color-text-muted);
+	background: none;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.tabs [role="tab"]:hover {
+	color: var(--color-text-primary);
+}
+
+.tabs [role="tab"][aria-selected="true"] {
+	color: var(--color-brand);
+	border-bottom-color: var(--color-brand);
+}
+
+.tabs [role="tab"]:focus-visible {
+	outline: 3px solid var(--color-brand-subtle);
+	outline-offset: -3px;
+}
+
+/* How many notifications are new */
+.tab-badge {
+	display: inline-block;
+	min-width: 20px;
+	height: 20px;
+	margin-inline-start: var(--space-8);
+	padding: 0 6px;
+	border-radius: 10px;
+	background: var(--color-brand);
+	color: var(--color-text-on-primary);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 20px;
+	text-align: center;
+	vertical-align: 1px;
+}
+
+/* Content */
+.content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: var(--space-32);
+}
+
+.panel {
+	width: min(720px, 100%);
+}
+
+/* A panel with more than one card (the administrator's rooms) */
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-24);
+}
+
+/* Lists of rooms, bookings and windows */
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	overflow: hidden;
+}
+
+.list > li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-12) var(--space-16);
+	padding: var(--space-16) var(--space-20);
+	background: var(--color-bg-surface);
+}
+
+.list > li + li {
+	border-top: 1px solid var(--color-border);
+}
+
+.row-text {
+	display: flex;
+	flex: 1 1 220px;
+	flex-direction: column;
+	gap: var(--space-4);
+	min-width: 0;
+}
+
+.row-title {
+	font-weight: 600;
+}
+
+.row-meta {
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--color-text-muted);
+}
+
+.row-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-12);
+}
+
+.row-actions .btn-primary {
+	align-self: center;
+}
+
+.confirm-text {
+	font-weight: 500;
+}
+
+.badge {
+	display: inline-flex;
+	padding: 2px var(--space-8);
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	border-radius: 999px;
+}
+
+.badge-active {
+	background: var(--color-success-bg);
+	color: var(--color-success-text);
+}
+
+.badge-cancelled {
+	background: var(--color-bg-page);
+	color: var(--color-text-muted);
+}
+
+.summary {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--color-text-muted);
+}
+
+/* Empty, it stays on the page as a live region but takes no room in the card. */
+.summary:empty {
+	position: absolute;
+}
+
+/* No free room: the taken rooms that fit, and a way to wait for each */
+.empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--space-12);
+	padding: var(--space-20);
+	border: 1px dashed var(--color-border);
+	border-radius: var(--radius-sm);
+}
+
+/* Notifications */
+.notifications {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	overflow: hidden;
+}
+
+.notifications li {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-12);
+	padding: var(--space-16) var(--space-20);
+	background: var(--color-bg-surface);
+}
+
+.notifications li + li {
+	border-top: 1px solid var(--color-border);
+}
+
+.notifications .dot {
+	flex: none;
+	width: 10px;
+	height: 10px;
+	margin-top: 7px;
+	border-radius: 50%;
+	background: var(--color-brand);
+}
+
+.notifications .dot.read {
+	visibility: hidden;
+}
+
+.notifications .body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+	min-width: 0;
+}
+
+.notifications time {
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--color-text-muted);
+}
+
+.empty {
+	color: var(--color-text-muted);
+}
+
+.noscript {
+	padding: var(--space-24);
+	text-align: center;
+}
+
+/* Narrow screens */
+@media (max-width: 640px) {
+	.app-header,
+	.tabs {
+		padding-inline: var(--space-16);
+	}
+
+	.app-header {
+		flex-wrap: wrap;
+	}
+
+	.content {
+		padding: var(--space-16);
+	}
+
+	.card {
+		padding: var(--space-20);
+	}
+
+	.row-2,
+	.row-3 {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.row-4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	/* A room's name with its capacity needs the whole row. */
+	.row-4 > .field-wide {
+		grid-column: 1 / -1;
+	}
+
+	.list > li {
+		padding: var(--space-12) var(--space-16);
+	}
+
+	.form > div > .btn-primary {
+		width: 100%;
+	}
+
+	/* Every tab fits on a phone: equal columns, and a long name wraps to a second line. */
+	.tabs {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		overflow-x: visible;
+		padding-inline: var(--space-8);
+	}
+
+	.tabs [role="tab"] {
+		min-height: 48px;
+		padding: var(--space-8) var(--space-4);
+		font-size: 14px;
+		line-height: 20px;
+		white-space: normal;
+	}
+
+	.tab-badge {
+		margin-inline-start: var(--space-4);
+	}
+}
