@@ -58,6 +58,40 @@ class AdminApiTest {
 	}
 
 	@Test
+	void adminAddsARoomWithItsDetails() throws Exception {
+		mvc.perform(asAdmin(json(post("/api/admin/rooms"), """
+				{"building":1,"number":103,"capacity":10,"name":"M1","title":"חדר ישיבות גדול",
+				 "usage":"ישיבות ופגישות מקוונות","furniture":"שולחן גדול וכיסאות","technology":"מערכת סיסקו ספארק"}
+				""")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.name").value("M1"))
+				.andExpect(jsonPath("$.title").value("חדר ישיבות גדול"));
+
+		mvc.perform(asStudent(get("/api/rooms")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].name").value("M1"))
+				.andExpect(jsonPath("$[0].usage").value("ישיבות ופגישות מקוונות"))
+				.andExpect(jsonPath("$[0].furniture").value("שולחן גדול וכיסאות"))
+				.andExpect(jsonPath("$[0].technology").value("מערכת סיסקו ספארק"));
+	}
+
+	@Test
+	void aRoomWithoutDetailsHasNoDetailFields() throws Exception {
+		mvc.perform(asAdmin(json(post("/api/admin/rooms"), "{\"building\":72,\"number\":101,\"capacity\":4}")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.name").doesNotExist())
+				.andExpect(jsonPath("$.usage").doesNotExist());
+	}
+
+	@Test
+	void aNameThatIsTooLongIsInvalid() throws Exception {
+		mvc.perform(asAdmin(json(post("/api/admin/rooms"),
+				"{\"building\":1,\"number\":103,\"capacity\":10,\"name\":\"" + "M".repeat(21) + "\"}")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error").value("INVALID"));
+	}
+
+	@Test
 	void addingTheSameRoomTwiceIsADuplicate() throws Exception {
 		String room = "{\"building\":72,\"number\":101,\"capacity\":4}";
 		mvc.perform(asAdmin(json(post("/api/admin/rooms"), room))).andExpect(status().isCreated());

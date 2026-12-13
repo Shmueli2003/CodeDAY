@@ -1,0 +1,80 @@
+package com.codeday.rooms.storage;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+
+import com.codeday.rooms.config.AppProperties;
+import com.codeday.rooms.config.JsonConfig;
+import com.codeday.rooms.domain.Availability;
+import com.codeday.rooms.domain.Room;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+/**
+ * The demo data in data/demo: the rooms of the eXlab, the innovation space in the
+ * Sapir College library building, as the college's page describes them.
+ */
+class DemoDataTest {
+
+	private static final Path DEMO = Path.of("data/demo");
+	private static final Path SEED = Path.of("data/seed");
+
+	private final AppProperties demo = new AppProperties(DEMO, DEMO, false);
+
+	@Test
+	void theDemoHasTheSevenBookableSpacesOfTheEXlabWithTheirChairs() {
+		List<Room> rooms = new RoomRepository(demo, JsonConfig.mapper()).findAll();
+
+		assertThat(rooms).extracting(Room::name, Room::capacity).containsExactly(
+				tuple("GR", 15), tuple("W1", 20), tuple("M1", 10), tuple("M2", 6),
+				tuple("CS1–CS10", 10), tuple("W2–W3", 8), tuple("W4", 8));
+	}
+
+	@Test
+	void everyDemoRoomHasAllItsDetails() {
+		for (Room room : new RoomRepository(demo, JsonConfig.mapper()).findAll()) {
+			assertThat(List.of(room.title(), room.usage(), room.furniture(), room.technology()))
+					.as(room.name()).allSatisfy(detail -> assertThat(detail).isNotBlank());
+		}
+	}
+
+	@Test
+	void everyDemoWindowIsOfADemoRoomAndNoneOverlap() {
+		List<Room> rooms = new RoomRepository(demo, JsonConfig.mapper()).findAll();
+		List<Availability> windows = new AvailabilityRepository(demo, JsonConfig.mapper()).findAll();
+
+		assertThat(windows).isNotEmpty();
+		for (Availability window : windows) {
+			assertThat(rooms).anyMatch(room -> room.building() == window.building() && room.number() == window.number());
+			assertThat(window.from()).isBefore(window.to());
+		}
+		List<Availability> sorted = windows.stream()
+				.sorted(Comparator.comparingInt(Availability::building).thenComparingInt(Availability::number)
+						.thenComparing(Availability::date).thenComparing(Availability::from))
+				.toList();
+		for (int i = 1; i < sorted.size(); i++) {
+			Availability before = sorted.get(i - 1);
+			Availability after = sorted.get(i);
+			if (before.building() == after.building() && before.number() == after.number()
+					&& before.date().equals(after.date())) {
+				assertThat(before.to()).as("windows are stored merged").isBefore(after.from());
+			}
+		}
+	}
+
+	@Test
+	void theDemoHasEverySeedFileAndTheSameAccounts() throws IOException {
+		try (Stream<Path> files = Files.list(SEED)) {
+			for (Path file : files.toList()) {
+				assertThat(DEMO.resolve(file.getFileName())).as(file.getFileName().toString()).exists();
+			}
+		}
+		assertThat(Files.readString(DEMO.resolve("users.json"))).isEqualTo(Files.readString(SEED.resolve("users.json")));
+	}
+}
