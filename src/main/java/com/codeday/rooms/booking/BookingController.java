@@ -9,7 +9,9 @@ import com.codeday.rooms.domain.Booking;
 import com.codeday.rooms.domain.Room;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,5 +47,18 @@ public class BookingController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public Booking book(CurrentUser user, @RequestBody BookingRequest request) {
 		return bookings.book(user, request);
+	}
+
+	/** Story 3: my bookings, active and cancelled. */
+	@GetMapping("/bookings/mine")
+	public List<Booking> mine(CurrentUser user) {
+		return bookings.myBookings(user);
+	}
+
+	/** Story 3: cancels one of my bookings. */
+	@DeleteMapping("/bookings/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void cancel(CurrentUser user, @PathVariable String id) {
+		bookings.cancel(user, id);
 	}
 }
