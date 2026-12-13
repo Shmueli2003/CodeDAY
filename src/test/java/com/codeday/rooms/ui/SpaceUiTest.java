@@ -15,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The eXlab demo data (data/demo) in the UI: the space and its map, and each
  * room's name, type, use, furniture and technology wherever a room shows. On
- * 2026-12-14 Yossi has M1 (1-103) from 10:00 to 12:00 and M2 (1-104) from 14:00
- * to 16:00, and on 2026-12-15 W1 (1-102) from 09:00 to 12:00.
+ * 2027-02-22 Yossi has M1 (1-103) from 10:00 to 12:00 and M2 (1-104) from 14:00
+ * to 16:00, and on 2027-02-23 W1 (1-102) from 09:00 to 12:00.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
 		"app.data-dir=target/test-data/ui-space", "app.seed-dir=data/demo", "app.fixed-time=2026-12-14T08:00" })
@@ -212,7 +212,7 @@ class SpaceUiTest extends UiTestBase {
 	void theSearchResultsShowEachRoomsNameTypeAndDetails() {
 		logIn(DANA_ID, DANA_EMAIL);
 
-		searchFor("2026-12-14", "10:00", "12:00", "8");
+		searchFor("2027-02-22", "10:00", "12:00", "8");
 
 		// M1 is Yossi's then, and M2 has 6 chairs.
 		assertThat(search().getByText("5 חדרים פנויים")).isVisible();
@@ -242,7 +242,7 @@ class SpaceUiTest extends UiTestBase {
 		logIn(DANA_ID, DANA_EMAIL);
 
 		// Only W1 has room for 16, and Yossi has it then.
-		searchFor("2026-12-15", "10:00", "11:00", "16");
+		searchFor("2027-02-23", "10:00", "11:00", "16");
 
 		Locator taken = search().getByRole(AriaRole.LIST, new Locator.GetByRoleOptions().setName("חדרים תפוסים שמתאימים"))
 				.getByRole(AriaRole.LISTITEM);
@@ -258,7 +258,7 @@ class SpaceUiTest extends UiTestBase {
 
 		button(waitlist, "הצטרפות לרשימת ההמתנה").click();
 
-		assertThat(waitlist.getByRole(AriaRole.STATUS)).hasText("נוספת לרשימת ההמתנה לחדר W1 (1-102) ב-15/12/2026, 10:00–11:00");
+		assertThat(waitlist.getByRole(AriaRole.STATUS)).hasText("נוספת לרשימת ההמתנה לחדר W1 (1-102) ב-23/02/2027, 10:00–11:00");
 	}
 
 	@Test
@@ -269,9 +269,9 @@ class SpaceUiTest extends UiTestBase {
 
 		Locator mine = panel("השריונים שלי");
 		Locator m1 = resultRow(mine, "M1 · חדר ישיבות גדול");
-		assertThat(m1).containsText("חדר 1-103 · 14/12/2026, 10:00–12:00 · 8 משתתפים");
+		assertThat(m1).containsText("חדר 1-103 · 22/02/2027, 10:00–12:00 · 8 משתתפים");
 		assertThat(resultRow(mine, "M2 · חדר ישיבות קטן")).hasCount(1);
 		assertThat(resultRow(mine, "W1 · מרחב סדנאי")).hasCount(1);
-		assertThat(button(m1, "ביטול השריון לחדר 1-103 ב-14/12/2026, 10:00–12:00")).isVisible();
+		assertThat(button(m1, "ביטול השריון לחדר 1-103 ב-22/02/2027, 10:00–12:00")).isVisible();
 	}
 }

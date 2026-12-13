@@ -3,6 +3,7 @@ package com.codeday.rooms.storage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -92,6 +93,23 @@ class DemoDataTest {
 					&& other.date().equals(booking.date())
 					&& other.from().isBefore(booking.to()) && booking.from().isBefore(other.to()))
 					.as("overlaps " + booking.id()).isEmpty();
+		}
+	}
+
+	/**
+	 * The bookings are there to show a taken room and the waitlist, and both only
+	 * work for a time still ahead. In the last week of the opening hours, they stay
+	 * ahead for as long as the demo can be booked at all.
+	 */
+	@Test
+	void everyDemoBookingIsInTheLastWeekOfTheOpeningHours() {
+		List<Availability> windows = new AvailabilityRepository(demo, JsonConfig.mapper()).findAll();
+		List<Booking> bookings = new BookingRepository(demo, JsonConfig.mapper()).findAll();
+		LocalDate last = windows.stream().map(Availability::date).max(Comparator.naturalOrder()).orElseThrow();
+
+		assertThat(bookings).isNotEmpty();
+		for (Booking booking : bookings) {
+			assertThat(booking.date()).as(booking.id()).isAfter(last.minusWeeks(1)).isBeforeOrEqualTo(last);
 		}
 	}
 
