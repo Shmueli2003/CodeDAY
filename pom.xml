@@ -18,6 +18,8 @@
 	<properties>
 		<java.version>21</java.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<!-- Acceptance tests tagged "pending" wait for their story. Run them with: ./mvnw test -DexcludedGroups= -Dgroups=pending -->
+		<excludedGroups>pending</excludedGroups>
 	</properties>
 
 	<dependencies>

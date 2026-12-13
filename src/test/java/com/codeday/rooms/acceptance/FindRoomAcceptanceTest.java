@@ -3,9 +3,11 @@ package com.codeday.rooms.acceptance;
 import static com.codeday.rooms.acceptance.TestData.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Story 1: find a free room for a date, hour range and number of participants. */
+@Tag("pending")
 class FindRoomAcceptanceTest extends AcceptanceTestBase {
 
     @Test

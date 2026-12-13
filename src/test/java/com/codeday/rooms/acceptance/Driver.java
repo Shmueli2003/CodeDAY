@@ -6,9 +6,10 @@ public final class Driver {
     private Driver() {
     }
 
-    public static Bridge getBridge() {
+    /** baseUrl of the running application, e.g. http://localhost:8080 */
+    public static Bridge getBridge(String baseUrl) {
         ProxyBridge proxy = new ProxyBridge();
-        // proxy.setReal(new RealBridge(...));  // wired once the API exists
+        proxy.setReal(new RealBridge(baseUrl));
         return proxy;
     }
 }

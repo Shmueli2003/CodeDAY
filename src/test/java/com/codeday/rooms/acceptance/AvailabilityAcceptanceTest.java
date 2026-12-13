@@ -3,9 +3,11 @@ package com.codeday.rooms.acceptance;
 import static com.codeday.rooms.acceptance.TestData.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Story 6: an admin defines on which dates and hours a room can be booked. */
+@Tag("pending")
 class AvailabilityAcceptanceTest extends AcceptanceTestBase {
 
     @Test

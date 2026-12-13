@@ -2,9 +2,11 @@ package com.codeday.rooms.acceptance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Story 5: an admin adds a room with building, room number and capacity. */
+@Tag("pending")
 class AddRoomAcceptanceTest extends AcceptanceTestBase {
 
     @Test

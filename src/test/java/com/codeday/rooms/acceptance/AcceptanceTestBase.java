@@ -6,8 +6,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 
+/**
+ * Starts the real application on a random port, with its own data folder, test mode on
+ * and the clock frozen at 2026-12-14 08:00, and resets the data to the seed before each test.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "app.data-dir=target/test-data/acceptance",
+        "app.test-mode=true",
+        "app.fixed-time=2026-12-14T08:00" })
 public abstract class AcceptanceTestBase {
+
+    @LocalServerPort
+    int port;
 
     protected Bridge bridge;
     protected String student1;
@@ -16,7 +29,7 @@ public abstract class AcceptanceTestBase {
 
     @BeforeEach
     void setUpBridge() {
-        bridge = Driver.getBridge();
+        bridge = Driver.getBridge("http://localhost:" + port);
         bridge.reset();
         student1 = bridge.login(STUDENT1_ID, STUDENT1_EMAIL).value();
         student2 = bridge.login(STUDENT2_ID, STUDENT2_EMAIL).value();
