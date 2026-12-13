@@ -4,11 +4,9 @@ import static com.codeday.rooms.acceptance.TestData.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Story 4: join a waitlist for a taken slot and get an in-app notification when it frees up. */
-@Tag("pending")
 class WaitlistAcceptanceTest extends AcceptanceTestBase {
 
     private String bookingId;
