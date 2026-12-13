@@ -14,7 +14,8 @@ public record CurrentUser(String idNumber, Role role) {
 	/** Rejects the request as FORBIDDEN unless the user has this role. */
 	public void require(Role required) {
 		if (role != required) {
-			throw new AppException(ErrorCode.FORBIDDEN, "Only a " + required + " may do this");
+			String who = required == Role.ADMIN ? "administrators" : "students";
+			throw new AppException(ErrorCode.FORBIDDEN, "Only " + who + " can do this");
 		}
 	}
 }
