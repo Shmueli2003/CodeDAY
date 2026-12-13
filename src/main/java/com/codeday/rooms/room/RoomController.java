@@ -19,7 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class RoomController {
 
-	public record NewRoom(Integer building, Integer number, Integer capacity) {
+	/** Building, number and capacity are required; the details are optional. */
+	public record NewRoom(Integer building, Integer number, Integer capacity,
+			String name, String title, String usage, String furniture, String technology) {
 	}
 
 	private final RoomService rooms;
@@ -36,7 +38,8 @@ public class RoomController {
 		if (request.building() == null || request.number() == null || request.capacity() == null) {
 			throw new AppException(ErrorCode.INVALID, "building, number and capacity are required");
 		}
-		return rooms.addRoom(request.building(), request.number(), request.capacity());
+		return rooms.addRoom(new Room(request.building(), request.number(), request.capacity(),
+				request.name(), request.title(), request.usage(), request.furniture(), request.technology()));
 	}
 
 	/** All rooms, for any signed-in user. */

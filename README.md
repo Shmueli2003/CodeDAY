@@ -23,6 +23,35 @@ To allow `POST /api/test/reset` while running locally:
 ./mvnw spring-boot:run -Dspring-boot.run.arguments=--app.test-mode=true
 ```
 
+### Demo data: the eXlab
+
+`data/seed` is empty on purpose: the tests start from it. `data/demo` holds the
+rooms of the eXlab, the innovation space on the ground floor of the Sapir College
+library building, with each room's name, type, use, chairs, furniture and
+technology as [the college's page](https://www.sapir.ac.il/album/4485) lists
+them, and opening hours until 25/02/2027. The building and room numbers
+(1-101 to 1-107) are made up for the demo.
+
+Yossi has three bookings in the last week of the opening hours, so they stay
+ahead for as long as the demo can be booked: M1 on 22/02/2027 10:00–12:00, M2 the same day 14:00–16:00,
+and W1 on 23/02/2027 09:00–12:00. To show a taken room and the waitlist, search
+for 16 people on 23/02/2027 from 10:00 to 11:00: only W1 fits, it is taken, and
+the search offers its waitlist.
+
+To run with it, in a data folder of its own:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--app.seed-dir=data/demo --app.data-dir=target/exlab-data"
+```
+
+Delete `target/exlab-data` to start the demo over.
+
+The "המרחב" tab draws the eXlab as a map in its own materials (amber glass,
+oak, charcoal sofas, gray carpet tiles with orange ones) and shows each room's
+details and photos. The photos in `src/main/resources/static/img/exlab` are
+Sapir Academic College's, from the same page, made smaller for the web; the UI
+credits them.
+
 ## Test
 
 ```bash

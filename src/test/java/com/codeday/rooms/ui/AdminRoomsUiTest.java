@@ -73,6 +73,50 @@ class AdminRoomsUiTest extends UiTestBase {
 	}
 
 	@Test
+	void anAdministratorAddsARoomWithAllItsDetails() {
+		logIn(ADMIN_ID, ADMIN_EMAIL);
+
+		roomsPanel().getByText("פרטים נוספים (לא חובה)").click();
+		field(roomsPanel(), "שם החדר").fill("M1");
+		field(roomsPanel(), "סוג החדר").fill("חדר ישיבות גדול");
+		field(roomsPanel(), "שימוש").fill("ישיבות ופגישות מקוונות");
+		field(roomsPanel(), "ציוד כללי").fill("שולחן גדול וכיסאות");
+		field(roomsPanel(), "ציוד טכנולוגי").fill("מערכת סיסקו ספארק");
+		addRoom("1", "103", "10");
+
+		assertThat(roomsPanel().getByRole(AriaRole.STATUS)).hasText("החדר M1 (1-103) נוסף, עד 10 משתתפים");
+		assertThat(rooms.findAll()).containsExactly(new Room(1, 103, 10, "M1", "חדר ישיבות גדול",
+				"ישיבות ופגישות מקוונות", "שולחן גדול וכיסאות", "מערכת סיסקו ספארק"));
+		assertThat(field(roomsPanel(), "חדר").locator("option", new Locator.LocatorOptions().setHasText("M1 · 1-103")))
+				.hasCount(1);
+		// The form is empty again for the next room.
+		assertThat(field(roomsPanel(), "שם החדר")).hasValue("");
+	}
+
+	@Test
+	void theSpaceSaysWhenItsRoomsAreNotInTheSystemYetAndShowsEachOneAdded() {
+		logIn(ADMIN_ID, ADMIN_EMAIL);
+		openTab("המרחב");
+		Locator map = panel("המרחב").getByRole(AriaRole.GROUP,
+				new Locator.GetByRoleOptions().setName("מפת מרחב ה-eXlab"));
+
+		assertThat(panel("המרחב").getByText("החדרים של המרחב עוד לא נוספו למערכת", new Locator.GetByTextOptions()
+				.setExact(false))).isVisible();
+		assertThat(map.getByRole(AriaRole.BUTTON)).hasCount(0);
+
+		openTab("חדרים");
+		roomsPanel().getByText("פרטים נוספים (לא חובה)").click();
+		// A plain hyphen matches the en dash in the map's name.
+		field(roomsPanel(), "שם החדר").fill("W2-W3");
+		addRoom("1", "106", "8");
+		assertThat(roomsPanel().getByRole(AriaRole.STATUS)).containsText("נוסף");
+		openTab("המרחב");
+
+		assertThat(map.getByRole(AriaRole.BUTTON)).hasCount(1);
+		assertThat(button(map, "W2")).containsText("8 כיסאות");
+	}
+
+	@Test
 	void addingARoomThatExistsSaysSo() {
 		rooms.saveAll(List.of(new Room(72, 101, 10)));
 		logIn(ADMIN_ID, ADMIN_EMAIL);

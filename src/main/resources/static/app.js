@@ -8,7 +8,8 @@
  *
  * A student searches for a free room and books it, sees and cancels their
  * bookings, joins a waitlist and reads notifications. An administrator adds
- * rooms, opens them for booking and reads notifications.
+ * rooms, opens them for booking and reads notifications. Both can look at the
+ * eXlab, the space whose rooms are in the demo data, on a map.
  */
 
 const USER_KEY = 'codeday.user';
@@ -50,9 +51,50 @@ const MESSAGES = {
 
 /** The tabs each role sees; the first one opens after login. */
 const TABS_BY_ROLE = {
-	STUDENT: ['tab-search', 'tab-mine', 'tab-waitlist', 'tab-notifications'],
-	ADMIN: ['tab-rooms', 'tab-notifications'],
+	STUDENT: ['tab-search', 'tab-space', 'tab-mine', 'tab-waitlist', 'tab-notifications'],
+	ADMIN: ['tab-rooms', 'tab-space', 'tab-notifications'],
 };
+
+/**
+ * The eXlab floor, drawn by style.css as a grid: where each space sits, what it
+ * is made of, and its photos (img/exlab, from the college's eXlab page). A room
+ * is put on the map by its name, once it is in the system. The order is the
+ * order of reading the map, right to left and top to bottom.
+ */
+const EXLAB_ROOMS = [
+	{ name: 'W1', area: 'w1', material: 'workshop', photos: [
+		{ file: 'w1.jpg', width: 1200, height: 489, alt: 'מרחב הסדנאות W1: עמדות עבודה עם מסכים ומחיצות צהובות, ומאחור חדרי הישיבות' },
+	] },
+	{ name: 'M1', area: 'm1', material: 'glass', photos: [
+		{ file: 'm1.jpg', width: 1200, height: 987, alt: 'חדר הישיבות M1: שולחן ארוך וכיסאות כתומים בין קירות זכוכית בגוון ענבר' },
+	] },
+	{ name: 'M2', area: 'm2', material: 'glass', photos: [
+		{ file: 'm2.jpg', width: 1200, height: 892, alt: 'חדר הישיבות M2: שולחן עגול וכיסאות אפורים מאחורי דלת זכוכית' },
+	] },
+	{ name: 'CS1–CS10', area: 'cs', material: 'desks', photos: [
+		{ file: 'cs.jpg', width: 1200, height: 800, alt: 'עמדות העבודה CS1–CS10: שולחנות עם מחשבים וכיסאות שחורים לאורך החלון' },
+	] },
+	{ name: 'W2–W3', area: 'w23', material: 'wood', photos: [
+		{ file: 'w23-1.jpg', width: 1200, height: 800, alt: 'אזור העבודה W2–W3: שולחנות עץ ארוכים עם ספסלים, ומאחור מטבחון ומדפים עם צמחים' },
+		{ file: 'w23-2.jpg', width: 1200, height: 800, alt: 'אזור העבודה W2–W3: שולחנות עץ עם כיסאות כתומים ולבנים ליד פינת ישיבה' },
+		{ file: 'w23-3.jpg', width: 1200, height: 800, alt: 'אזור העבודה W2–W3: מדפי מתכת שחורים עם צמחים ליד שולחנות העבודה' },
+	] },
+	{ name: 'GR', area: 'gr', material: 'games', photos: [] },
+	{ name: 'W4', area: 'w4', material: 'lounge', photos: [
+		{ file: 'w4.jpg', width: 1200, height: 800, alt: 'אזור העבודה הנוח W4: ספות אפורות, פופים ושולחנות קפה ליד חלונות גדולים' },
+	] },
+];
+
+const PHOTO_CREDIT = 'צילום: המכללה האקדמית ספיר';
+
+/** The open areas: on the map, but not booked. */
+const EXLAB_OPEN_AREAS = [
+	{ name: 'Open Space', note: 'אזורי עבודה חופשיים · לא לשריון', area: 'open' },
+	{ name: 'Auditorium', note: 'אזור למיטאפים · לא לשריון', area: 'aud' },
+];
+
+/** How many of a room's coming open days its details list. */
+const OPEN_DAYS_SHOWN = 5;
 
 class ApiError extends Error {
 	constructor(code, status) {
@@ -203,6 +245,69 @@ function formatWhen(item) {
 /** A room, a booking or a window → "72-101" */
 function roomName(item) {
 	return `${item.building}-${item.number}`;
+}
+
+/** The rooms seen since login, by "building-number": a booking or an entry has only the numbers. */
+const knownRooms = new Map();
+
+function remember(rooms) {
+	for (const room of rooms) knownRooms.set(roomName(room), room);
+	return rooms;
+}
+
+/** What is known about the room of a booking, an entry or a window. */
+function roomOf(item) {
+	return knownRooms.get(roomName(item)) ?? item;
+}
+
+/** A room's title in a list: "M1 · חדר ישיבות גדול", or "חדר 72-101" for a room without a name. */
+function roomTitle(room) {
+	if (!room.name) return `חדר ${roomName(room)}`;
+	return room.title ? `${room.name} · ${room.title}` : room.name;
+}
+
+/** The muted line under a room's title; a named room adds its numbers. */
+function roomMeta(room, text) {
+	return room.name ? `חדר ${roomName(room)} · ${text}` : text;
+}
+
+/** A room in a sentence: "M1 (1-103)", or "72-101". */
+function roomLabel(room) {
+	return room.name ? `${room.name} (${roomName(room)})` : roomName(room);
+}
+
+function seatsText(count) {
+	return count === 1 ? 'כיסא אחד' : `${count} כיסאות`;
+}
+
+/** A room's use, furniture and technology, as many as it has. */
+function roomFacts(room) {
+	return [['שימוש', room.usage], ['ציוד כללי', room.furniture], ['ציוד טכנולוגי', room.technology]]
+		.filter(([, value]) => value);
+}
+
+function factsList(element, facts) {
+	element.replaceChildren(...facts.flatMap(([term, value]) => [makeElement('dt', '', term), makeElement('dd', '', value)]));
+	return element;
+}
+
+/** A room's details under its row, closed until asked for; nothing for a room without any. */
+function roomDetails(room) {
+	const facts = roomFacts(room);
+	if (!facts.length) return null;
+	const details = makeElement('details', 'room-details');
+	details.append(makeElement('summary', '', 'פרטי החדר'), factsList(makeElement('dl', 'details-list'), facts));
+	return details;
+}
+
+/** Fetches every room, so bookings and entries can show their rooms' names. Quiet when it fails. */
+async function refreshRooms() {
+	try {
+		return remember(await api('/rooms'));
+	} catch (e) {
+		if (e.code === 'STALE') throw e;
+		return null;
+	}
 }
 
 function participantsText(count) {
@@ -376,6 +481,7 @@ const ON_OPEN = {
 	'tab-notifications': () => openNotifications(),
 	'tab-mine': () => openMyBookings(),
 	'tab-rooms': () => loadRooms(),
+	'tab-space': () => openSpace(),
 };
 
 function tabs() {
@@ -447,7 +553,7 @@ async function runSearch(search, { keepMessage = false } = {}) {
 	const { date, from, to, participants } = search;
 	const query = new URLSearchParams({ date, from, to, participants: String(participants) });
 	try {
-		const rooms = await api(`/rooms/available?${query}`);
+		const rooms = remember(await api(`/rooms/available?${query}`));
 		if (request !== searchRequest) return;
 		$('search-results').replaceChildren(...rooms.map((room) => roomResult(room, search)));
 		updateResults();
@@ -468,7 +574,7 @@ async function runSearch(search, { keepMessage = false } = {}) {
 async function showNoFreeRoom(search, request) {
 	let taken = null;
 	try {
-		const fit = (await api('/rooms')).filter((room) => room.capacity >= search.participants);
+		const fit = remember(await api('/rooms')).filter((room) => room.capacity >= search.participants);
 		const open = await Promise.all(fit.map(async (room) => {
 			const windows = await api(`/rooms/${room.building}/${room.number}/availability`);
 			return windows.some((w) => w.date === search.date && w.from <= search.from && w.to >= search.to);
@@ -502,7 +608,7 @@ function takenRoom(room, search) {
 	const wait = makeButton('רשימת המתנה', 'btn btn-secondary');
 	wait.setAttribute('aria-label', `רשימת המתנה לחדר ${roomName(room)}`);
 	wait.addEventListener('click', () => waitFor(room, search));
-	item.append(rowText(`חדר ${roomName(room)}`, `תפוס בזמן הזה · ${capacityText(room.capacity)}`), rowActions(wait));
+	item.append(rowText(roomTitle(room), roomMeta(room, `תפוס בזמן הזה · ${capacityText(room.capacity)}`)), rowActions(wait));
 	return item;
 }
 
@@ -544,7 +650,10 @@ function roomResult(room, search) {
 	const book = makeButton('שריון', 'btn btn-primary');
 	book.setAttribute('aria-label', `שריון חדר ${roomName(room)}`);
 	book.addEventListener('click', () => onBook(room, search, item, book));
-	item.append(rowText(`חדר ${roomName(room)}`, capacityText(room.capacity)), rowActions(book));
+	const text = rowText(roomTitle(room), roomMeta(room, capacityText(room.capacity)));
+	const details = roomDetails(room);
+	if (details) text.append(details);
+	item.append(text, rowActions(book));
 	return item;
 }
 
@@ -563,7 +672,7 @@ async function onBook(room, search, item, button) {
 			method: 'POST',
 			body: { building: room.building, number: room.number, date, from, to, participants },
 		});
-		showMessage($('search-success'), `החדר ${roomName(booking)} שוריין ל-${formatWhen(booking)}`);
+		showMessage($('search-success'), `החדר ${roomLabel(room)} שוריין ל-${formatWhen(booking)}`);
 		// The room is no longer free at that time. The focus goes to the next room, or to the confirmation.
 		const next = item.nextElementSibling ?? item.previousElementSibling;
 		item.remove();
@@ -598,7 +707,8 @@ async function loadMyBookings() {
 	const list = $('my-bookings');
 	const empty = $('my-bookings-empty');
 	try {
-		const bookings = await api('/bookings/mine');
+		// The rooms give the bookings their names; without them the bookings still show.
+		const [bookings] = await Promise.all([api('/bookings/mine'), refreshRooms()]);
 		if (request !== bookingsRequest) return;
 		list.replaceChildren(...bookings.map(bookingItem));
 		list.hidden = bookings.length === 0;
@@ -622,7 +732,8 @@ function bookingItem(booking) {
 		cancel.addEventListener('click', () => askToCancel(booking, actions, cancel));
 		actions.append(cancel);
 	}
-	item.append(rowText(`חדר ${roomName(booking)}`, `${formatWhen(booking)} · ${participantsText(booking.participants)}`), actions);
+	const room = roomOf(booking);
+	item.append(rowText(roomTitle(room), roomMeta(room, `${formatWhen(booking)} · ${participantsText(booking.participants)}`)), actions);
 	return item;
 }
 
@@ -694,7 +805,8 @@ async function onJoinWaitlist(event) {
 				method: 'POST',
 				body: { ...values, building: Number(values.building), number: Number(values.number) },
 			});
-			showMessage($('waitlist-success'), `נוספת לרשימת ההמתנה לחדר ${roomName(entry)} ב-${formatWhen(entry)}`);
+			if (!knownRooms.has(roomName(entry))) await refreshRooms();
+			showMessage($('waitlist-success'), `נוספת לרשימת ההמתנה לחדר ${roomLabel(roomOf(entry))} ב-${formatWhen(entry)}`);
 		} catch (e) {
 			if (handledElsewhere(e)) return;
 			let message = messageFor(e, {
@@ -808,11 +920,11 @@ async function loadRooms(choose) {
 	const request = ++roomsRequest;
 	const picker = $('window-room');
 	try {
-		const rooms = await api('/rooms');
+		const rooms = remember(await api('/rooms'));
 		if (request !== roomsRequest) return;
 		const wanted = choose ?? picker.value;
-		picker.replaceChildren(...rooms.map((room) =>
-			new Option(`${roomName(room)} (${capacityText(room.capacity)})`, roomName(room))));
+		picker.replaceChildren(...rooms.map((room) => new Option(
+			`${room.name ? `${room.name} · ` : ''}${roomName(room)} (${capacityText(room.capacity)})`, roomName(room))));
 		if (rooms.some((room) => roomName(room) === wanted)) picker.value = wanted;
 		picker.disabled = rooms.length === 0;
 		submitButton($('window-form')).disabled = rooms.length === 0;
@@ -874,14 +986,27 @@ async function onAddRoom(event) {
 		reject(form, wrong, error, MESSAGES.roomNumbers);
 		return;
 	}
+	// The details are optional; the server trims them and leaves out the empty ones.
+	const details = {
+		name: form.roomName.value,
+		title: form.roomTitle.value,
+		usage: form.usage.value,
+		furniture: form.furniture.value,
+		technology: form.technology.value,
+	};
 
 	await whileBusy(submitButton(form), async () => {
 		try {
 			const room = await api('/admin/rooms', {
 				method: 'POST',
-				body: { building: Number(values.building), number: Number(values.number), capacity: Number(values.capacity) },
+				body: {
+					building: Number(values.building),
+					number: Number(values.number),
+					capacity: Number(values.capacity),
+					...details,
+				},
 			});
-			showMessage($('room-success'), `החדר ${roomName(room)} נוסף, ${capacityText(room.capacity)}`);
+			showMessage($('room-success'), `החדר ${roomLabel(room)} נוסף, ${capacityText(room.capacity)}`);
 			form.reset();
 			// The new room is the one to open for booking next.
 			await loadRooms(roomName(room));
@@ -933,6 +1058,167 @@ function onPickRoom() {
 	loadWindows();
 }
 
+/* ---------- the eXlab: the space and its map ---------- */
+
+let spaceRequest = 0;
+let spaceWindowsRequest = 0;
+
+/** The room whose details show, by "building-number". */
+let chosenSpaceRoom = '';
+
+/** "CS1-CS10", "cs1–cs10" and "CS1–CS10" are the same name. */
+function sameName(a, b) {
+	const plain = (name) => String(name ?? '').trim().toLowerCase().replace(/[\u2010-\u2015-]/g, '-');
+	return plain(a) === plain(b);
+}
+
+function openSpace() {
+	hideMessage($('space-error'));
+	return loadSpace();
+}
+
+async function loadSpace() {
+	const request = ++spaceRequest;
+	try {
+		const rooms = remember(await api('/rooms'));
+		if (request !== spaceRequest) return;
+		drawSpace(rooms);
+	} catch (e) {
+		if (request !== spaceRequest || handledElsewhere(e)) return;
+		showMessage($('space-error'), messageFor(e));
+	}
+}
+
+/** The map: each eXlab room in the system is a button; the rest of the floor is drawn but not chosen. */
+function drawSpace(rooms) {
+	const placed = EXLAB_ROOMS.map((spot) => ({ spot, room: rooms.find((room) => sameName(room.name, spot.name)) }));
+	const tiles = placed.map(({ spot, room }) => (room ? roomTile(spot, room) : missingTile(spot)));
+	const open = EXLAB_OPEN_AREAS.map(openTile);
+	$('space-map').replaceChildren(...tiles, ...open);
+	$('space-missing').hidden = placed.some(({ room }) => room);
+	const chosen = placed.find(({ room }) => room && roomName(room) === chosenSpaceRoom);
+	if (chosen) {
+		showSpaceRoom(chosen.room);
+	} else {
+		clearSpaceDetails();
+	}
+}
+
+function tileText(tile, name, ...lines) {
+	const label = makeElement('span', 'tile-name', name);
+	label.dir = 'ltr';
+	tile.append(label, ...lines.map((line) => makeElement('span', 'tile-line', line)));
+	return tile;
+}
+
+function roomTile(spot, room) {
+	const tile = makeButton('', `tile tile-${spot.material}`);
+	tile.dataset.area = spot.area;
+	tile.dataset.room = roomName(room);
+	tile.setAttribute('aria-pressed', String(roomName(room) === chosenSpaceRoom));
+	const lines = [room.title, seatsText(room.capacity)].filter(Boolean);
+	tile.setAttribute('aria-label', [room.name, ...lines].join(', '));
+	tileText(tile, room.name, ...lines);
+	tile.addEventListener('click', () => chooseSpaceRoom(room));
+	return tile;
+}
+
+function missingTile(spot) {
+	const tile = makeElement('div', `tile tile-${spot.material} tile-missing`);
+	tile.dataset.area = spot.area;
+	return tileText(tile, spot.name, 'עוד לא במערכת');
+}
+
+function openTile(area) {
+	const tile = makeElement('div', 'tile tile-open');
+	tile.dataset.area = area.area;
+	const label = makeElement('span', 'tile-label');
+	tile.append(label);
+	tileText(label, area.name, area.note);
+	return tile;
+}
+
+function chooseSpaceRoom(room) {
+	hideMessage($('space-error'));
+	chosenSpaceRoom = roomName(room);
+	for (const tile of $('space-map').querySelectorAll('button.tile')) {
+		tile.setAttribute('aria-pressed', String(tile.dataset.room === chosenSpaceRoom));
+	}
+	showSpaceRoom(room);
+	$('space-details-heading').focus();
+}
+
+/** Everything known about the room, and the coming days it can be booked. */
+function showSpaceRoom(room) {
+	setText($('space-details-heading'), roomTitle(room));
+	const meta = $('space-details-meta');
+	setText(meta, `חדר ${roomName(room)} · ${seatsText(room.capacity)}`);
+	meta.hidden = false;
+	const facts = roomFacts(room);
+	factsList($('space-details-list'), facts).hidden = facts.length === 0;
+	const spot = EXLAB_ROOMS.find((place) => sameName(room.name, place.name));
+	showSpacePhotos(spot ? spot.photos : []);
+	$('space-open').hidden = false;
+	loadSpaceWindows(room);
+}
+
+/** The room's photos, the first one large, and who took them. */
+function showSpacePhotos(photos) {
+	const figure = $('space-photos');
+	figure.replaceChildren(...photos.map((photo) => {
+		const image = document.createElement('img');
+		image.src = `img/exlab/${photo.file}`;
+		image.alt = photo.alt;
+		image.width = photo.width;
+		image.height = photo.height;
+		image.loading = 'lazy';
+		image.decoding = 'async';
+		return image;
+	}));
+	if (photos.length > 0) {
+		figure.append(makeElement('figcaption', 'photo-credit', PHOTO_CREDIT));
+	}
+	figure.hidden = photos.length === 0;
+}
+
+function clearSpaceDetails() {
+	chosenSpaceRoom = '';
+	spaceWindowsRequest++;
+	$('space-details-heading').textContent = 'בחרו חדר במפה';
+	$('space-details-meta').hidden = true;
+	$('space-details-list').replaceChildren();
+	$('space-details-list').hidden = true;
+	showSpacePhotos([]);
+	$('space-open').hidden = true;
+	$('space-windows').replaceChildren();
+}
+
+async function loadSpaceWindows(room) {
+	const request = ++spaceWindowsRequest;
+	const list = $('space-windows');
+	const empty = $('space-windows-empty');
+	try {
+		const windows = await api(`/rooms/${room.building}/${room.number}/availability`);
+		if (request !== spaceWindowsRequest) return;
+		const now = nowInIsrael();
+		const coming = windows
+			.filter((w) => w.date > now.date || (w.date === now.date && `${w.to}:00` > now.time))
+			.slice(0, OPEN_DAYS_SHOWN);
+		list.replaceChildren(...coming.map((window_) => {
+			const item = document.createElement('li');
+			item.append(makeElement('span', '', formatWhen(window_)));
+			return item;
+		}));
+		list.hidden = coming.length === 0;
+		empty.hidden = coming.length !== 0;
+	} catch (e) {
+		if (request !== spaceWindowsRequest || handledElsewhere(e)) return;
+		list.hidden = true;
+		empty.hidden = true;
+		showMessage($('space-error'), messageFor(e, { NOT_FOUND: MESSAGES.noSuchRoom }));
+	}
+}
+
 /* ---------- screens ---------- */
 
 function resetApp() {
@@ -953,6 +1239,12 @@ function resetApp() {
 	}
 	for (const alert of document.querySelectorAll('#app-screen .alert')) hideMessage(alert);
 	submitButton($('window-form')).disabled = true;
+	knownRooms.clear();
+	spaceRequest++;
+	clearSpaceDetails();
+	$('space-map').replaceChildren();
+	$('space-missing').hidden = true;
+	$('room-more').open = false;
 }
 
 function render() {

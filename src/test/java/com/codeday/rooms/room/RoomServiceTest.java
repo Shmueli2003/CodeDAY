@@ -79,6 +79,46 @@ class RoomServiceTest {
 		assertError(() -> service.getRoom(new RoomId(72, 101)), ErrorCode.NOT_FOUND);
 	}
 
+	@Test
+	void aRoomCanHaveDetails() {
+		Room m1 = new Room(1, 103, 10, "M1", "חדר ישיבות גדול", "ישיבות ופגישות מקוונות",
+				"שולחן גדול וכיסאות", "מערכת סיסקו ספארק");
+
+		Room room = service.addRoom(m1);
+
+		assertThat(room).isEqualTo(m1);
+		assertThat(rooms.findAll()).containsExactly(m1);
+	}
+
+	@Test
+	void detailsAreTrimmedAndBlankDetailsAreLeftOut() {
+		Room room = service.addRoom(new Room(1, 103, 10, "  M1 ", " ", "", "  שולחן  ", null));
+
+		assertThat(room).isEqualTo(new Room(1, 103, 10, "M1", null, null, "שולחן", null));
+	}
+
+	@Test
+	void aRoomWithoutDetailsIsStoredAsBefore() throws Exception {
+		service.addRoom(72, 101, 4);
+
+		assertThat(java.nio.file.Files.readString(data.resolve("rooms.json")))
+				.doesNotContain("name").doesNotContain("usage").doesNotContain("null");
+	}
+
+	@Test
+	void aNameLongerThanTwentyCharactersIsInvalid() {
+		assertError(() -> service.addRoom(new Room(1, 103, 10, "M".repeat(21), null, null, null, null)),
+				ErrorCode.INVALID);
+		assertThat(rooms.findAll()).isEmpty();
+	}
+
+	@Test
+	void aDetailLongerThanThreeHundredCharactersIsInvalid() {
+		assertError(() -> service.addRoom(new Room(1, 103, 10, "M1", null, "x".repeat(301), null, null)),
+				ErrorCode.INVALID);
+		assertThat(rooms.findAll()).isEmpty();
+	}
+
 	static void assertError(ThrowingCallable call, ErrorCode code) {
 		assertThatThrownBy(call).isInstanceOf(AppException.class)
 				.extracting(e -> ((AppException) e).code()).isEqualTo(code);

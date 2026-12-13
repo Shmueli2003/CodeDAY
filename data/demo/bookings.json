@@ -1,0 +1,35 @@
+[
+  {
+    "id": "4f1c2a7e-5b8d-4c3a-9e21-0d6b7a1f3c01",
+    "userId": "222222226",
+    "building": 1,
+    "number": 103,
+    "date": "2027-02-22",
+    "from": "10:00",
+    "to": "12:00",
+    "participants": 8,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "9a3e6d10-2c4f-4b7e-8d55-6f0a1b2c3d02",
+    "userId": "222222226",
+    "building": 1,
+    "number": 104,
+    "date": "2027-02-22",
+    "from": "14:00",
+    "to": "16:00",
+    "participants": 4,
+    "status": "ACTIVE"
+  },
+  {
+    "id": "c7d2e8f4-1a3b-4d6c-9f80-2e4b6c8a0d03",
+    "userId": "222222226",
+    "building": 1,
+    "number": 102,
+    "date": "2027-02-23",
+    "from": "09:00",
+    "to": "12:00",
+    "participants": 18,
+    "status": "ACTIVE"
+  }
+]
