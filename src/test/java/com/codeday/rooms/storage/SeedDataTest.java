@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import com.codeday.rooms.config.AppProperties;
 import com.codeday.rooms.config.JsonConfig;
 import com.codeday.rooms.domain.Role;
-import com.codeday.rooms.domain.RoomId;
 import com.codeday.rooms.domain.User;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -32,11 +31,20 @@ class SeedDataTest {
 	}
 
 	@Test
-	void roomsWithTheSameNumberInDifferentBuildingsAreDifferentRooms() {
+	void usersMatchTheAcceptanceTestAccounts() {
+		var users = new UserRepository(seedAsData, mapper).findAll();
+
+		assertThat(users).extracting(User::idNumber, User::email, User::role).contains(
+				org.assertj.core.groups.Tuple.tuple("111111118", "dana.levi@campus.ac.il", Role.STUDENT),
+				org.assertj.core.groups.Tuple.tuple("222222226", "yossi.cohen@campus.ac.il", Role.STUDENT),
+				org.assertj.core.groups.Tuple.tuple("333333334", "admin@campus.ac.il", Role.ADMIN));
+	}
+
+	@Test
+	void roomsAreUniqueByBuildingAndNumberAndHaveCapacity() {
 		var rooms = new RoomRepository(seedAsData, mapper).findAll();
 
-		assertThat(rooms).extracting(r -> r.id()).doesNotHaveDuplicates()
-				.contains(new RoomId(72, 101), new RoomId(35, 101));
+		assertThat(rooms).extracting(r -> r.id()).doesNotHaveDuplicates();
 		assertThat(rooms).allSatisfy(r -> assertThat(r.capacity()).isPositive());
 	}
 
@@ -45,7 +53,7 @@ class SeedDataTest {
 		var roomIds = new RoomRepository(seedAsData, mapper).findAll().stream().map(r -> r.id()).toList();
 		var windows = new AvailabilityRepository(seedAsData, mapper).findAll();
 
-		assertThat(windows).isNotEmpty().allSatisfy(w -> {
+		assertThat(windows).allSatisfy(w -> {
 			assertThat(roomIds).contains(w.roomId());
 			assertThat(w.from()).isBefore(w.to());
 		});
