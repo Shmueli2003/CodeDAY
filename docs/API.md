@@ -58,6 +58,7 @@ Throw `new AppException(ErrorCode.X, "message")` before anything is saved;
 | 409 | `OVERLAP` | an active booking for the room overlaps the requested time |
 | 409 | `ALREADY_CANCELLED` | cancelling a booking that is already cancelled |
 | 409 | `DUPLICATE` | a room with that building and number already exists |
+| 500 | `INTERNAL` | a bug on the server (details only in the server log) |
 
 ## Endpoints
 
