@@ -3,6 +3,7 @@ package com.codeday.rooms.waitlist;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -69,8 +70,8 @@ public class WaitlistService {
 		if (!request.from().isBefore(request.to())) {
 			throw new AppException(ErrorCode.INVALID, "The start time must be before the end time");
 		}
-		if (request.date().isBefore(LocalDate.now(clock))) {
-			throw new AppException(ErrorCode.INVALID, "The date has already passed");
+		if (LocalDateTime.of(request.date(), request.from()).isBefore(LocalDateTime.now(clock))) {
+			throw new AppException(ErrorCode.INVALID, "The start time has already passed");
 		}
 		RoomId room = new RoomId(request.building(), request.number());
 		LocalDate date = request.date();

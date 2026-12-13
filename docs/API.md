@@ -99,7 +99,7 @@ or in part). It returns `201` with the entry
 | HTTP | `error` | When |
 |---|---|---|
 | 403 | `FORBIDDEN` | the caller is not a student |
-| 400 | `INVALID` | a field is missing or malformed, start not before end, date in the past |
+| 400 | `INVALID` | a field is missing or malformed, start not before end, a start (date and time) that already passed |
 | 404 | `NOT_FOUND` | the room does not exist |
 | 409 | `NOT_AVAILABLE` | the time is not inside one availability window of the room |
 | 400 | `INVALID` | the time is free: book it instead of waiting |
