@@ -14,7 +14,6 @@ import com.codeday.rooms.storage.AvailabilityRepository;
 import com.codeday.rooms.storage.BookingRepository;
 import com.codeday.rooms.storage.NotificationRepository;
 import com.codeday.rooms.storage.RoomRepository;
-import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,12 +55,13 @@ class WaitlistUiTest extends UiTestBase {
 	}
 
 	private void fillWaitlistForm(String date, String from, String to) {
-		page.getByLabel("בניין").fill("72");
-		page.getByLabel("חדר", new Page.GetByLabelOptions().setExact(true)).fill("101");
-		page.getByLabel("תאריך").fill(date);
-		page.getByLabel("משעה").fill(from);
-		page.getByLabel("עד שעה").fill(to);
-		page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("הצטרפות לרשימת ההמתנה")).click();
+		var waitlist = panel("רשימת המתנה");
+		field(waitlist, "בניין").fill("72");
+		field(waitlist, "חדר").fill("101");
+		field(waitlist, "תאריך").fill(date);
+		field(waitlist, "משעה").fill(from);
+		field(waitlist, "עד שעה").fill(to);
+		button(waitlist, "הצטרפות לרשימת ההמתנה").click();
 	}
 
 	@Test
@@ -99,7 +99,6 @@ class WaitlistUiTest extends UiTestBase {
 	@Test
 	void aStartTimeThatAlreadyPassedTodayIsCaughtInTheForm() {
 		// The browser's clock, like the server's, stands at 2026-12-14 08:00 in Israel.
-		page.clock().setFixedTime("2026-12-14T06:00:00Z");
 		logIn(DANA_ID, DANA_EMAIL);
 		openTab("רשימת המתנה");
 
