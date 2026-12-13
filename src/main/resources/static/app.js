@@ -56,19 +56,36 @@ const TABS_BY_ROLE = {
 };
 
 /**
- * The eXlab floor, drawn by style.css as a grid: where each space sits and what
- * it is made of. A room is put on the map by its name, once it is in the system.
- * The order is the order of reading the map, right to left and top to bottom.
+ * The eXlab floor, drawn by style.css as a grid: where each space sits, what it
+ * is made of, and its photos (img/exlab, from the college's eXlab page). A room
+ * is put on the map by its name, once it is in the system. The order is the
+ * order of reading the map, right to left and top to bottom.
  */
 const EXLAB_ROOMS = [
-	{ name: 'W1', area: 'w1', material: 'workshop' },
-	{ name: 'M1', area: 'm1', material: 'glass' },
-	{ name: 'M2', area: 'm2', material: 'glass' },
-	{ name: 'CS1–CS10', area: 'cs', material: 'desks' },
-	{ name: 'W2–W3', area: 'w23', material: 'wood' },
-	{ name: 'GR', area: 'gr', material: 'games' },
-	{ name: 'W4', area: 'w4', material: 'lounge' },
+	{ name: 'W1', area: 'w1', material: 'workshop', photos: [
+		{ file: 'w1.jpg', width: 1200, height: 489, alt: 'מרחב הסדנאות W1: עמדות עבודה עם מסכים ומחיצות צהובות, ומאחור חדרי הישיבות' },
+	] },
+	{ name: 'M1', area: 'm1', material: 'glass', photos: [
+		{ file: 'm1.jpg', width: 1200, height: 987, alt: 'חדר הישיבות M1: שולחן ארוך וכיסאות כתומים בין קירות זכוכית בגוון ענבר' },
+	] },
+	{ name: 'M2', area: 'm2', material: 'glass', photos: [
+		{ file: 'm2.jpg', width: 1200, height: 892, alt: 'חדר הישיבות M2: שולחן עגול וכיסאות אפורים מאחורי דלת זכוכית' },
+	] },
+	{ name: 'CS1–CS10', area: 'cs', material: 'desks', photos: [
+		{ file: 'cs.jpg', width: 1200, height: 800, alt: 'עמדות העבודה CS1–CS10: שולחנות עם מחשבים וכיסאות שחורים לאורך החלון' },
+	] },
+	{ name: 'W2–W3', area: 'w23', material: 'wood', photos: [
+		{ file: 'w23-1.jpg', width: 1200, height: 800, alt: 'אזור העבודה W2–W3: שולחנות עץ ארוכים עם ספסלים, ומאחור מטבחון ומדפים עם צמחים' },
+		{ file: 'w23-2.jpg', width: 1200, height: 800, alt: 'אזור העבודה W2–W3: שולחנות עץ עם כיסאות כתומים ולבנים ליד פינת ישיבה' },
+		{ file: 'w23-3.jpg', width: 1200, height: 800, alt: 'אזור העבודה W2–W3: מדפי מתכת שחורים עם צמחים ליד שולחנות העבודה' },
+	] },
+	{ name: 'GR', area: 'gr', material: 'games', photos: [] },
+	{ name: 'W4', area: 'w4', material: 'lounge', photos: [
+		{ file: 'w4.jpg', width: 1200, height: 800, alt: 'אזור העבודה הנוח W4: ספות אפורות, פופים ושולחנות קפה ליד חלונות גדולים' },
+	] },
 ];
+
+const PHOTO_CREDIT = 'צילום: המכללה האקדמית ספיר';
 
 /** The open areas: on the map, but not booked. */
 const EXLAB_OPEN_AREAS = [
@@ -1139,8 +1156,29 @@ function showSpaceRoom(room) {
 	meta.hidden = false;
 	const facts = roomFacts(room);
 	factsList($('space-details-list'), facts).hidden = facts.length === 0;
+	const spot = EXLAB_ROOMS.find((place) => sameName(room.name, place.name));
+	showSpacePhotos(spot ? spot.photos : []);
 	$('space-open').hidden = false;
 	loadSpaceWindows(room);
+}
+
+/** The room's photos, the first one large, and who took them. */
+function showSpacePhotos(photos) {
+	const figure = $('space-photos');
+	figure.replaceChildren(...photos.map((photo) => {
+		const image = document.createElement('img');
+		image.src = `img/exlab/${photo.file}`;
+		image.alt = photo.alt;
+		image.width = photo.width;
+		image.height = photo.height;
+		image.loading = 'lazy';
+		image.decoding = 'async';
+		return image;
+	}));
+	if (photos.length > 0) {
+		figure.append(makeElement('figcaption', 'photo-credit', PHOTO_CREDIT));
+	}
+	figure.hidden = photos.length === 0;
 }
 
 function clearSpaceDetails() {
@@ -1150,6 +1188,7 @@ function clearSpaceDetails() {
 	$('space-details-meta').hidden = true;
 	$('space-details-list').replaceChildren();
 	$('space-details-list').hidden = true;
+	showSpacePhotos([]);
 	$('space-open').hidden = true;
 	$('space-windows').replaceChildren();
 }

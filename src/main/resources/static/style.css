@@ -901,6 +901,60 @@ button.tile[aria-pressed="true"]::after {
 	border-radius: var(--radius-sm);
 }
 
+/* Photos: the Open Space under the intro, and the chosen room's in its details */
+.space-photo,
+.room-photos {
+	margin: 0;
+}
+
+.space-photo {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+	margin-top: var(--space-8);
+}
+
+.space-photo img,
+.room-photos img {
+	display: block;
+	width: 100%;
+	height: auto;
+	object-fit: cover;
+	border-radius: var(--radius-sm);
+	background: var(--color-carpet-light);
+}
+
+.space-photo img {
+	max-height: 280px;
+}
+
+/* One photo keeps its shape; of several, the first is large and the rest share a row, all 3:2 */
+.room-photos {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--space-8);
+}
+
+.room-photos img {
+	aspect-ratio: 3 / 2;
+}
+
+.room-photos img:first-child,
+.room-photos figcaption {
+	grid-column: 1 / -1;
+}
+
+.room-photos img:only-of-type {
+	aspect-ratio: auto;
+	max-height: 360px;
+}
+
+.photo-credit {
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--color-text-muted);
+}
+
 .space-details h3:focus-visible {
 	outline: 3px solid var(--color-focus);
 	outline-offset: 4px;

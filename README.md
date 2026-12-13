@@ -40,6 +40,12 @@ its own:
 
 Delete `target/exlab-data` to start the demo over.
 
+The "המרחב" tab draws the eXlab as a map in its own materials (amber glass,
+oak, charcoal sofas, gray carpet tiles with orange ones) and shows each room's
+details and photos. The photos in `src/main/resources/static/img/exlab` are
+Sapir Academic College's, from the same page, made smaller for the web; the UI
+credits them.
+
 ## Test
 
 ```bash
