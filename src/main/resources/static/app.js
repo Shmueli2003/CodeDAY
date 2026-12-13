@@ -75,8 +75,28 @@ async function api(path, { method = 'GET', body } = {}) {
 
 /* ---------- small view helpers ---------- */
 
+// A time range such as 10:00–12:00. In right-to-left text the dash between two
+// numbers takes the Hebrew direction, so the range would show as 12:00–10:00.
+const TIME_RANGE = /\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2}/g;
+
+/** Puts text into an element, with each time range in a left-to-right isolate. */
+function setText(element, text) {
+	const nodes = [];
+	let last = 0;
+	for (const match of text.matchAll(TIME_RANGE)) {
+		if (match.index > last) nodes.push(document.createTextNode(text.slice(last, match.index)));
+		const range = document.createElement('bdi');
+		range.dir = 'ltr';
+		range.textContent = match[0];
+		nodes.push(range);
+		last = match.index + match[0].length;
+	}
+	if (last < text.length) nodes.push(document.createTextNode(text.slice(last)));
+	element.replaceChildren(...nodes);
+}
+
 function showMessage(element, text) {
-	element.querySelector('.alert-text').textContent = text;
+	setText(element.querySelector('.alert-text'), text);
 	element.hidden = false;
 }
 
@@ -237,7 +257,7 @@ function notificationItem(notification) {
 	const body = document.createElement('div');
 	body.className = 'body';
 	const message = document.createElement('p');
-	message.textContent = notification.message;
+	setText(message, notification.message);
 	const time = document.createElement('time');
 	time.dateTime = notification.createdAt;
 	time.textContent = formatInstant(notification.createdAt);
