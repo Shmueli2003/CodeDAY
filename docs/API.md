@@ -76,3 +76,30 @@ Throw `new AppException(ErrorCode.X, "message")` before anything is saved;
 | `POST /admin/rooms` `{building, number, capacity}` | admin | 5 | `201` room |
 | `POST /admin/rooms/{building}/{number}/availability` `{date, from, to}` | admin | 6 | `201` window |
 | `POST /test/reset` | none (test mode only) | — | `204`, data equals seed |
+
+## Story 1: find a free room
+
+`GET /api/rooms/available?date=2027-01-10&from=10:00&to=12:00&participants=4` (student)
+
+Returns the rooms that are free for the whole time, sorted by building and then
+room number:
+
+```json
+[ { "building": 12, "number": 102, "capacity": 8 } ]
+```
+
+A room is listed when all of these hold:
+
+- its capacity is at least `participants`;
+- the time lies inside the room's availability on that date. Windows that touch
+  count as one, so 08:00–12:00 and 12:00–16:00 allow 11:00–13:00;
+- no active booking of that room overlaps the time. Cancelled bookings do not
+  count, and touching bookings (10:00–12:00 next to 12:00–14:00) do not overlap.
+
+| HTTP | `error` | When |
+|---|---|---|
+| 400 | `INVALID` | a parameter is missing or malformed (`date` is `yyyy-MM-dd`, times are `HH:mm`), `participants` < 1, `from` is not before `to`, or the start has already passed |
+| 401 | `UNAUTHENTICATED` | no matching identification headers |
+| 403 | `FORBIDDEN` | the caller is an administrator |
+
+An empty list means no room is free; it is not an error.
