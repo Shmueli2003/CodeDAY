@@ -10,7 +10,11 @@ import java.util.stream.Stream;
 import com.codeday.rooms.config.AppProperties;
 import com.codeday.rooms.config.JsonConfig;
 import com.codeday.rooms.domain.Availability;
+import com.codeday.rooms.domain.Booking;
+import com.codeday.rooms.domain.BookingStatus;
+import com.codeday.rooms.domain.Role;
 import com.codeday.rooms.domain.Room;
+import com.codeday.rooms.domain.User;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +69,29 @@ class DemoDataTest {
 					&& before.date().equals(after.date())) {
 				assertThat(before.to()).as("windows are stored merged").isBefore(after.from());
 			}
+		}
+	}
+
+	@Test
+	void everyDemoBookingIsAStudentsAndFitsItsRoomAndAnOpenWindow() {
+		List<Room> rooms = new RoomRepository(demo, JsonConfig.mapper()).findAll();
+		List<Availability> windows = new AvailabilityRepository(demo, JsonConfig.mapper()).findAll();
+		List<User> users = new UserRepository(demo, JsonConfig.mapper()).findAll();
+		List<Booking> bookings = new BookingRepository(demo, JsonConfig.mapper()).findAll();
+
+		assertThat(bookings).isNotEmpty();
+		for (Booking booking : bookings) {
+			assertThat(booking.status()).isEqualTo(BookingStatus.ACTIVE);
+			assertThat(users).anyMatch(user -> user.idNumber().equals(booking.userId()) && user.role() == Role.STUDENT);
+			Room room = rooms.stream().filter(r -> r.id().equals(booking.roomId())).findFirst().orElseThrow();
+			assertThat(booking.participants()).isBetween(1, room.capacity());
+			assertThat(windows).as(booking.id()).anyMatch(w -> w.building() == booking.building()
+					&& w.number() == booking.number() && w.date().equals(booking.date())
+					&& !w.from().isAfter(booking.from()) && !w.to().isBefore(booking.to()));
+			assertThat(bookings).filteredOn(other -> other != booking && other.roomId().equals(booking.roomId())
+					&& other.date().equals(booking.date())
+					&& other.from().isBefore(booking.to()) && booking.from().isBefore(other.to()))
+					.as("overlaps " + booking.id()).isEmpty();
 		}
 	}
 
