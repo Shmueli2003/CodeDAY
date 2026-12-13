@@ -70,6 +70,10 @@ src/test/java/com/codeday/rooms/
 
 The API is described in [docs/API.md](docs/API.md).
 
+A full walkthrough of the project in Hebrew (architecture, a request step by step,
+the rules, the tests, a demo script and likely questions) is in
+[PROJECT_GUIDE.md](PROJECT_GUIDE.md).
+
 ## How we work
 
 - **TDD.** Every task starts with a failing test, committed as `test: ...`.
