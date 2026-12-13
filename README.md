@@ -35,7 +35,7 @@ with Playwright. The first run downloads Chromium (about 150 MB), so it needs
 the network. To download it ahead of time:
 
 ```bash
-./mvnw -q exec:java -e -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
+./mvnw -q exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
 ```
 
 CI runs `./mvnw verify` on Ubuntu and Windows for every push to `main` and every
