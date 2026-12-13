@@ -179,6 +179,32 @@ class WaitlistApiTest {
 				.andExpect(jsonPath("$.error").value("INVALID"));
 	}
 
+	/** The clock stands at 2026-12-14 08:00; Yossi has the room today from 07:00 to 12:00. */
+	private void roomTakenTodayFromSevenToTwelve() {
+		LocalDate today = LocalDate.of(2026, 12, 14);
+		availability.saveAll(List.of(new Availability(72, 102, today, LocalTime.of(6, 0), LocalTime.of(16, 0))));
+		bookings.saveAll(List.of(new Booking("b-yossi-today", "222222226", 72, 102, today,
+				LocalTime.of(7, 0), LocalTime.of(12, 0), 2, BookingStatus.ACTIVE)));
+	}
+
+	@Test
+	void aStartEarlierTodayIsInvalid() throws Exception {
+		roomTakenTodayFromSevenToTwelve();
+
+		danaJoins(request(72, 102, "2026-12-14", "07:00", "09:00"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error").value("INVALID"));
+		assertThat(waitlist.findAll()).isEmpty();
+	}
+
+	@Test
+	void aStartLaterTodayCanBeJoined() throws Exception {
+		roomTakenTodayFromSevenToTwelve();
+
+		danaJoins(request(72, 102, "2026-12-14", "09:00", "11:00"))
+				.andExpect(status().isCreated());
+	}
+
 	@Test
 	void aMissingFieldIsInvalid() throws Exception {
 		danaJoins("{\"building\":72,\"number\":101,\"date\":\"2027-01-10\",\"from\":\"10:00\"}")
