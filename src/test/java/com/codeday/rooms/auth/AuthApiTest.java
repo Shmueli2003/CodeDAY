@@ -1,5 +1,7 @@
 package com.codeday.rooms.auth;
 
+import com.codeday.rooms.storage.DataResetService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +21,14 @@ class AuthApiTest {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	DataResetService reset;
+
+	@BeforeEach
+	void startFromSeed() {
+		reset.reset();
+	}
 
 	@Test
 	void loginWithMatchingIdNumberAndEmailReturnsTheUser() throws Exception {
