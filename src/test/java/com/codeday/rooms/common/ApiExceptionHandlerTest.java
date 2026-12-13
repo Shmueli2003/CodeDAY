@@ -42,6 +42,11 @@ class ApiExceptionHandlerTest {
 		String needsBody(@RequestBody Body body) {
 			return "ok";
 		}
+
+		@GetMapping("/bug")
+		String bug() {
+			throw new IllegalStateException("secret internal detail");
+		}
 	}
 
 	private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new SampleController())
@@ -67,23 +72,47 @@ class ApiExceptionHandlerTest {
 	}
 
 	@Test
-	void missingParameterIsInvalid() throws Exception {
+	void unexpectedErrorIsA500InTheSameFormatWithoutInternalDetails() throws Exception {
+		mvc.perform(get("/bug"))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.error").value("INTERNAL"))
+				.andExpect(jsonPath("$.message").value("Unexpected server error"));
+	}
+
+	@Test
+	void unknownPathStaysAPlain404() throws Exception {
+		mvc.perform(get("/no-such-endpoint"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.error").doesNotExist());
+	}
+
+	@Test
+	void wrongMethodStaysA405() throws Exception {
+		mvc.perform(post("/bug"))
+				.andExpect(status().isMethodNotAllowed());
+	}
+
+	@Test
+	void missingParameterIsInvalidWithAShortMessage() throws Exception {
 		mvc.perform(get("/needs-date"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error").value("INVALID"));
+				.andExpect(jsonPath("$.error").value("INVALID"))
+				.andExpect(jsonPath("$.message").value("Missing parameter: date"));
 	}
 
 	@Test
-	void malformedParameterIsInvalid() throws Exception {
+	void malformedParameterIsInvalidWithAShortMessage() throws Exception {
 		mvc.perform(get("/needs-date").param("date", "not-a-date"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error").value("INVALID"));
+				.andExpect(jsonPath("$.error").value("INVALID"))
+				.andExpect(jsonPath("$.message").value("Invalid value for date"));
 	}
 
 	@Test
-	void malformedJsonIsInvalid() throws Exception {
+	void malformedJsonIsInvalidWithAShortMessage() throws Exception {
 		mvc.perform(post("/needs-body").contentType(MediaType.APPLICATION_JSON).content("{not json"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error").value("INVALID"));
+				.andExpect(jsonPath("$.error").value("INVALID"))
+				.andExpect(jsonPath("$.message").value("Request body is missing or is not valid JSON"));
 	}
 }
