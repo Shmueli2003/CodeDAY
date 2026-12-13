@@ -42,6 +42,11 @@ class ApiExceptionHandlerTest {
 		String needsBody(@RequestBody Body body) {
 			return "ok";
 		}
+
+		@GetMapping("/bug")
+		String bug() {
+			throw new IllegalStateException("secret internal detail");
+		}
 	}
 
 	private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new SampleController())
@@ -64,6 +69,27 @@ class ApiExceptionHandlerTest {
 				.andExpect(status().is(httpStatus))
 				.andExpect(jsonPath("$.error").value(code.name()))
 				.andExpect(jsonPath("$.message").value("it failed: " + code));
+	}
+
+	@Test
+	void unexpectedErrorIsA500InTheSameFormatWithoutInternalDetails() throws Exception {
+		mvc.perform(get("/bug"))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.error").value("INTERNAL"))
+				.andExpect(jsonPath("$.message").value("Unexpected server error"));
+	}
+
+	@Test
+	void unknownPathStaysAPlain404() throws Exception {
+		mvc.perform(get("/no-such-endpoint"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.error").doesNotExist());
+	}
+
+	@Test
+	void wrongMethodStaysA405() throws Exception {
+		mvc.perform(post("/bug"))
+				.andExpect(status().isMethodNotAllowed());
 	}
 
 	@Test
