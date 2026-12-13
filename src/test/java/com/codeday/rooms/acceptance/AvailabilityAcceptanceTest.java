@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 class AvailabilityAcceptanceTest extends AcceptanceTestBase {
 
     @Test
-    @Tag("pending") // needs GET /rooms/available (story 1)
     void adminSetsAvailabilityAndRoomBecomesSearchable() {
         bridge.addRoom(admin, 1, 101, 6);
         assertThat(bridge.setAvailability(admin, 1, 101, DAY, at(8), at(12)).ok()).isTrue();

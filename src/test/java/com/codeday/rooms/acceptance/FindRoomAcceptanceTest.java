@@ -3,11 +3,9 @@ package com.codeday.rooms.acceptance;
 import static com.codeday.rooms.acceptance.TestData.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Story 1: find a free room for a date, hour range and number of participants. */
-@Tag("pending")
 class FindRoomAcceptanceTest extends AcceptanceTestBase {
 
     @Test
@@ -33,7 +31,6 @@ class FindRoomAcceptanceTest extends AcceptanceTestBase {
     }
 
     @Test
-    @Tag("pending") // needs POST /bookings (story 2)
     void roomWithOverlappingBookingIsNotOffered() {
         givenAvailableRoom(1, 101, 8, DAY, at(8), at(18));
         givenBooking(student2, 1, 101, DAY, at(11), at(13), 2);
@@ -41,7 +38,6 @@ class FindRoomAcceptanceTest extends AcceptanceTestBase {
     }
 
     @Test
-    @Tag("pending") // needs POST /bookings (story 2)
     void adjacentBookingDoesNotBlock() {
         givenAvailableRoom(1, 101, 8, DAY, at(8), at(18));
         givenBooking(student2, 1, 101, DAY, at(10), at(12), 2);

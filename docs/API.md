@@ -89,6 +89,83 @@ Throw `new AppException(ErrorCode.X, "message")` before anything is saved;
   merged into it (08:00–12:00 plus 10:00–14:00 is stored as 08:00–14:00), so
   stored windows never overlap and a booking must fit inside one window.
 
+## Story 1: find a free room
+
+`GET /api/rooms/available?date=2027-01-10&from=10:00&to=12:00&participants=4` (student)
+
+Returns the rooms that are free for the whole time, sorted by building and then
+room number:
+
+```json
+[ { "building": 12, "number": 102, "capacity": 8 } ]
+```
+
+A room is listed when all of these hold:
+
+- its capacity is at least `participants`;
+- the time lies inside the room's availability on that date. Windows that touch
+  count as one, so 08:00–12:00 and 12:00–16:00 allow 11:00–13:00;
+- no active booking of that room overlaps the time. Cancelled bookings do not
+  count, and touching bookings (10:00–12:00 next to 12:00–14:00) do not overlap.
+
+| HTTP | `error` | When |
+|---|---|---|
+| 400 | `INVALID` | a parameter is missing or malformed (`date` is `yyyy-MM-dd`, times are `HH:mm`), `participants` < 1, `from` is not before `to`, or the start has already passed |
+| 401 | `UNAUTHENTICATED` | no matching identification headers |
+| 403 | `FORBIDDEN` | the caller is an administrator |
+
+An empty list means no room is free; it is not an error.
+
+## Story 2: book a room
+
+`POST /api/bookings` (student)
+
+```json
+{ "building": 12, "number": 101, "date": "2027-01-10", "from": "10:00", "to": "12:00", "participants": 3 }
+```
+
+`201` with the booking, which is the confirmation:
+
+```json
+{ "id": "5b0c…", "userId": "111111118", "building": 12, "number": 101, "date": "2027-01-10",
+  "from": "10:00", "to": "12:00", "participants": 3, "status": "ACTIVE" }
+```
+
+The checks run in this order, and the first one that fails decides the answer.
+A rejected request saves nothing. Two requests for the same room and time that
+arrive together are handled one after the other, so only one of them succeeds.
+
+| Order | HTTP | `error` | When |
+|---|---|---|---|
+| — | 401 | `UNAUTHENTICATED` | no matching identification headers |
+| 1 | 403 | `FORBIDDEN` | the caller is an administrator |
+| 2 | 400 | `INVALID` | missing or malformed body or field, `participants` < 1, `from` not before `to`, or the start has already passed |
+| 3 | 404 | `NOT_FOUND` | no room with that building and number |
+| 4 | 400 | `CAPACITY` | `participants` is more than the room's capacity |
+| 5 | 409 | `NOT_AVAILABLE` | the time is not inside the room's availability on that date |
+| 6 | 409 | `OVERLAP` | an active booking of the room overlaps the time (touching is fine) |
+
+## Story 3: my bookings and cancelling
+
+`GET /api/bookings/mine` (student): `200` with the caller's bookings, active and
+cancelled, sorted by date and then start time. Each item has the same fields as
+the booking returned by `POST /api/bookings`; `status` is `ACTIVE` or `CANCELLED`.
+
+`DELETE /api/bookings/{id}` (student, owner only): `204`. The booking stays in
+the list with `status: "CANCELLED"` and no longer blocks the room, so the time
+shows up in searches again and can be booked.
+
+| HTTP | `error` | When |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | no matching identification headers |
+| 403 | `FORBIDDEN` | the caller is an administrator, or the booking belongs to someone else |
+| 404 | `NOT_FOUND` | no booking with that id |
+| 409 | `ALREADY_CANCELLED` | the booking was already cancelled |
+
+A rejected cancellation changes nothing. After a cancellation the server
+publishes `BookingCancelled(booking)` inside the same storage transaction;
+the waitlist (story 4) listens to it.
+
 ## Story 4: waitlist and notifications
 
 `POST /waitlist` `{building, number, date, from, to}` (student) puts the caller on

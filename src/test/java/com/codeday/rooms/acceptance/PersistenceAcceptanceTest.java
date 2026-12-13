@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.codeday.rooms.StudyRoomsApplication;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
@@ -16,7 +15,6 @@ import org.springframework.context.ConfigurableApplicationContext;
  * Changes made through the API survive a restart: the app is stopped and started again
  * on the same data folder, without a reset in between.
  */
-@Tag("pending") // needs stories 1, 5, 6; the booking tests also need 2 and 3
 class PersistenceAcceptanceTest {
 
     private static final String DATA_DIR = "target/test-data/acceptance-restart";
@@ -46,7 +44,6 @@ class PersistenceAcceptanceTest {
     }
 
     @Test
-    @Tag("pending") // needs stories 2 and 3
     void roomsAvailabilityAndBookingsSurviveARestart() {
         String[] bookingId = new String[1];
         withRunningApp(bridge -> {
@@ -72,7 +69,6 @@ class PersistenceAcceptanceTest {
     }
 
     @Test
-    @Tag("pending") // needs stories 2 and 3
     void cancellationSurvivesARestart() {
         String[] bookingId = new String[1];
         withRunningApp(bridge -> {
