@@ -16,6 +16,7 @@ const MESSAGES = {
 	missingFields: 'צריך למלא את כל השדות',
 	endBeforeStart: 'שעת הסיום צריכה להיות אחרי שעת ההתחלה',
 	pastDate: 'התאריך כבר עבר',
+	startPassed: 'שעת ההתחלה כבר עברה',
 	timeIsFree: 'הזמן הזה פנוי, אפשר לשריין את החדר במקום להמתין',
 	alreadyWaiting: 'כבר נרשמת לרשימת ההמתנה לזמן הזה',
 	noSuchRoom: 'החדר הזה לא קיים',
@@ -108,9 +109,22 @@ function formatInstant(instant) {
 	return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
-/** Today in Israel as "YYYY-MM-DD". */
-function todayInIsrael() {
-	return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+/** Now in Israel: { date: "YYYY-MM-DD", time: "HH:MM" }, the formats of the date and time inputs. */
+function nowInIsrael() {
+	const parts = Object.fromEntries(
+		new Intl.DateTimeFormat('en-GB', {
+			timeZone: 'Asia/Jerusalem',
+			day: '2-digit',
+			month: '2-digit',
+			year: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23',
+		})
+			.formatToParts(new Date())
+			.map((part) => [part.type, part.value]),
+	);
+	return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
 }
 
 function messageFor(error, specific = {}) {
@@ -262,9 +276,15 @@ async function onJoinWaitlist(event) {
 		showMessage(error, MESSAGES.endBeforeStart);
 		return;
 	}
-	if (values.date < todayInIsrael()) {
+	const now = nowInIsrael();
+	if (values.date < now.date) {
 		form.date.setAttribute('aria-invalid', 'true');
 		showMessage(error, MESSAGES.pastDate);
+		return;
+	}
+	if (values.date === now.date && values.from < now.time) {
+		form.from.setAttribute('aria-invalid', 'true');
+		showMessage(error, MESSAGES.startPassed);
 		return;
 	}
 
@@ -315,7 +335,7 @@ function render() {
 	$('greeting').textContent = `שלום, ${user.firstName} ${user.lastName}`;
 	const isStudent = user.role === 'STUDENT';
 	$('tab-waitlist').hidden = !isStudent;
-	$('wl-date').min = todayInIsrael();
+	$('wl-date').min = nowInIsrael().date;
 	selectTab($('tab-notifications'));
 }
 
