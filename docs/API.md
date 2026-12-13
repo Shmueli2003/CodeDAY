@@ -15,7 +15,7 @@ There are no passwords and no sessions. Every request except `/health`,
 
 ```
 X-User-Id: 111111118
-X-User-Email: noa.levi@campus.ac.il
+X-User-Email: dana.levi@campus.ac.il
 ```
 
 The role (student or administrator) comes from `users.json` and is enforced by
@@ -66,13 +66,24 @@ Throw `new AppException(ErrorCode.X, "message")` before anything is saved;
 | `GET /health` | none | — | `200 {"status":"ok"}` |
 | `POST /login` `{idNumber, email}` | none | auth | `200 {idNumber, firstName, lastName, email, role}`, or `401` |
 | `GET /me` | any | auth | `200` the user named by the headers |
-| `GET /rooms` | any | — | `200` all rooms |
+| `GET /rooms` | any | 5 | `200` all rooms by building, then number |
 | `GET /rooms/available?date&from&to&participants` | student | 1 | `200` free rooms that fit |
 | `POST /bookings` `{building, number, date, from, to, participants}` | student | 2 | `201` booking |
 | `GET /bookings/mine` | student | 3 | `200` my bookings, with status |
 | `DELETE /bookings/{id}` | student (owner) | 3 | `204` |
 | `POST /waitlist` `{building, number, date, from, to}` | student | 4 | `201` entry |
 | `GET /notifications` | any | 4 | `200` my notifications |
-| `POST /admin/rooms` `{building, number, capacity}` | admin | 5 | `201` room |
-| `POST /admin/rooms/{building}/{number}/availability` `{date, from, to}` | admin | 6 | `201` window |
+| `POST /admin/rooms` `{building, number, capacity}` | admin | 5 | `201` room; `409 DUPLICATE`; `400 INVALID` if a value is missing or not positive |
+| `POST /admin/rooms/{building}/{number}/availability` `{date, from, to}` | admin | 6 | `201` the stored window (after merging); `404` room; `400 INVALID` if from is not before to or the date is past |
+| `GET /rooms/{building}/{number}/availability` | any | 6 | `200` the room's windows by date and time |
 | `POST /test/reset` | none (test mode only) | — | `204`, data equals seed |
+
+## Rules decided so far
+
+- **Rooms (story 5):** building, number and capacity are positive integers.
+  Building and number together identify a room; adding it again is `DUPLICATE`.
+- **Availability (story 6):** a window is one room, one date, and a time range
+  with from before to. Today is allowed, an earlier date is not. A window that
+  overlaps or touches an existing window of the same room on the same day is
+  merged into it (08:00–12:00 plus 10:00–14:00 is stored as 08:00–14:00), so
+  stored windows never overlap and a booking must fit inside one window.
