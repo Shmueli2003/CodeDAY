@@ -75,8 +75,8 @@ class LoginUiTest extends UiTestBase {
 		tab("חיפוש חדר").focus();
 
 		page.keyboard().press("ArrowLeft");
-		assertThat(tab("השריונים שלי")).isFocused();
-		assertThat(tab("השריונים שלי")).hasAttribute("aria-selected", "true");
+		assertThat(tab("המרחב")).isFocused();
+		assertThat(tab("המרחב")).hasAttribute("aria-selected", "true");
 
 		page.keyboard().press("End");
 		assertThat(tab("התראות")).isFocused();
@@ -91,7 +91,7 @@ class LoginUiTest extends UiTestBase {
 		page.setViewportSize(375, 812);
 		logIn(DANA_ID, DANA_EMAIL);
 
-		for (String name : List.of("חיפוש חדר", "השריונים שלי", "רשימת המתנה", "התראות")) {
+		for (String name : List.of("חיפוש חדר", "המרחב", "השריונים שלי", "רשימת המתנה", "התראות")) {
 			BoundingBox box = tab(name).boundingBox();
 			assertThat(box.x).as(name).isGreaterThanOrEqualTo(0);
 			assertThat(box.x + box.width).as(name).isLessThanOrEqualTo(375);
