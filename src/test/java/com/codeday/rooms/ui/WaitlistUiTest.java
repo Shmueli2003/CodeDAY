@@ -72,6 +72,8 @@ class WaitlistUiTest extends UiTestBase {
 		fillWaitlistForm("10:00", "12:00");
 
 		assertThat(page.getByRole(AriaRole.STATUS)).hasText("נוספת לרשימת ההמתנה לחדר 72-101 ב-10/01/2027, 10:00–12:00");
+		// In right-to-left text a range like 10:00–12:00 would show reversed; it sits in a left-to-right isolate.
+		assertThat(page.getByRole(AriaRole.STATUS).locator("bdi[dir=ltr]")).hasText("10:00–12:00");
 	}
 
 	@Test
@@ -130,6 +132,19 @@ class WaitlistUiTest extends UiTestBase {
 		assertThat(page.getByRole(AriaRole.LISTITEM)).hasCount(2);
 		assertThat(page.getByRole(AriaRole.LISTITEM).first()).containsText("חדר 72-101 התפנה");
 		assertThat(page.getByRole(AriaRole.LISTITEM).last()).containsText("הודעה ישנה");
+	}
+
+	@Test
+	void aTimeRangeInANotificationReadsLeftToRight() {
+		notifications.saveAll(List.of(new Notification("n-range", DANA_ID,
+				"חדר 72-101 התפנה ב-2027-01-10 בשעות 10:00–12:00. אפשר לשריין אותו עכשיו.",
+				Instant.parse("2026-12-14T06:00:00Z"), false)));
+		logIn(DANA_ID, DANA_EMAIL);
+
+		openTab("התראות");
+
+		assertThat(page.getByRole(AriaRole.LISTITEM)).containsText("בשעות 10:00–12:00. אפשר לשריין");
+		assertThat(page.getByRole(AriaRole.LISTITEM).locator("bdi[dir=ltr]")).hasText("10:00–12:00");
 	}
 
 	@Test
