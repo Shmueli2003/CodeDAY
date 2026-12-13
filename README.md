@@ -1,0 +1,84 @@
+# Study Rooms — campus study-room booking
+
+Code Day project (Fundamentals of Software Engineering). Students find and book
+free study rooms; administrators add rooms and set when they can be booked.
+
+**Stack:** Java 21 · Spring Boot 4 (REST) · Maven wrapper · JSON files (Jackson) ·
+JUnit 5 + AssertJ · Playwright for Java (end-to-end, later).
+
+## Run
+
+Only a JDK 21 is needed; the Maven wrapper downloads Maven.
+
+```bash
+./mvnw spring-boot:run          # macOS / Linux
+mvnw.cmd spring-boot:run        # Windows
+```
+
+The API listens on http://localhost:8080. Check it with `GET /api/health`.
+
+To allow `POST /api/test/reset` while running locally:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--app.test-mode=true
+```
+
+## Test
+
+```bash
+./mvnw test       # unit and acceptance tests
+./mvnw verify     # what CI runs
+```
+
+CI runs `./mvnw verify` on Ubuntu and Windows for every push to `main` and every
+pull request.
+
+## Data
+
+The data lives in JSON files, separate from the code:
+
+| File | Content |
+|---|---|
+| `data/users.json` | students and administrators (ID number, first and last name, email, role) |
+| `data/rooms.json` | rooms (building, number, capacity) |
+| `data/availability.json` | windows in which a room can be booked |
+| `data/bookings.json` | bookings (active and cancelled) |
+| `data/waitlist.json` | waitlist entries |
+| `data/notifications.json` | in-system notifications |
+
+`data/seed/` holds the versioned test data. On first start, any missing data
+file is copied from the seed. A **reset** makes `data/` equal to `data/seed/`
+again: call `POST /api/test/reset` (test mode only), or delete `data/*.json` and
+restart. The live files in `data/` are not committed.
+
+Every change runs inside one storage transaction (`StorageLock`), and each file
+is replaced in one atomic move. Two requests that arrive together run one after
+the other, and a rejected request changes nothing.
+
+## Code layout
+
+```
+src/main/java/com/codeday/rooms/
+  api/       REST controllers
+  config/    settings (app.*) and the shared JSON format
+  domain/    records: User, Room, Availability, Booking, WaitlistEntry, Notification
+  storage/   JSON file store, repositories, storage lock, reset
+src/test/java/com/codeday/rooms/
+  ...        unit tests next to the code they test
+  acceptance/  acceptance tests through the test bridge (Bridge / ProxyBridge / RealBridge)
+```
+
+The API is described in [docs/API.md](docs/API.md).
+
+## How we work
+
+- **TDD.** Every task starts with a failing test, committed as `test: ...`.
+  The code that makes it pass follows as `feat: ...` or `fix: ...`, then any
+  refactoring. A pull request shows the test commit before the code commit.
+- **Branches and pull requests.** `main` always builds. Work on a branch named
+  `<area>/<short-description>` (for example `booking/overlap-check`), open a
+  pull request, and have someone from a different role review it.
+- **Done** means: unit tests and the story's acceptance test pass, CI is green,
+  the pull request is reviewed and merged, and the task board is updated.
+- **Commits** carry the names of team members only. CI fails if a commit lists
+  anyone else.
