@@ -23,6 +23,23 @@ To allow `POST /api/test/reset` while running locally:
 ./mvnw spring-boot:run -Dspring-boot.run.arguments=--app.test-mode=true
 ```
 
+### Demo data: the eXlab
+
+`data/seed` is empty on purpose: the tests start from it. `data/demo` holds the
+rooms of the eXlab, the innovation space on the ground floor of the Sapir College
+library building, with each room's name, type, use, chairs, furniture and
+technology as [the college's page](https://www.sapir.ac.il/album/4485) lists
+them, opening hours until the end of February 2027, and three bookings by Yossi
+(so a taken room and the waitlist can be shown). The building and room numbers
+(1-101 to 1-107) are made up for the demo. To run with it, in a data folder of
+its own:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--app.seed-dir=data/demo --app.data-dir=target/exlab-data"
+```
+
+Delete `target/exlab-data` to start the demo over.
+
 ## Test
 
 ```bash
