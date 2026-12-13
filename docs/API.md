@@ -15,7 +15,7 @@ There are no passwords and no sessions. Every request except `/health`,
 
 ```
 X-User-Id: 111111118
-X-User-Email: noa.levi@campus.ac.il
+X-User-Email: dana.levi@campus.ac.il
 ```
 
 The role (student or administrator) comes from `users.json` and is enforced by
