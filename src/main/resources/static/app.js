@@ -22,6 +22,7 @@ const MESSAGES = {
 	pastDate: 'התאריך כבר עבר',
 	startPassed: 'שעת ההתחלה כבר עברה',
 	participantsMin: 'צריך לפחות משתתף אחד',
+	participantsWhole: 'מספר המשתתפים צריך להיות מספר שלם, 1 או יותר',
 	searchInvalid: 'הפרטים לא תקינים. בדקו את התאריך, השעות ומספר המשתתפים',
 	studentsBook: 'רק סטודנטים יכולים לחפש ולשריין חדרים',
 	takenMeanwhile: 'מישהו שריין את החדר הזה בינתיים. אפשר לבחור חדר אחר או להצטרף לרשימת ההמתנה',
@@ -31,6 +32,8 @@ const MESSAGES = {
 	noSuchBooking: 'השריון הזה לא נמצא',
 	notYourBooking: 'אפשר לבטל רק שריון שלך',
 	timeIsFree: 'הזמן הזה פנוי, אפשר לשריין את החדר במקום להמתין',
+	waitlistInvalid: 'הפרטים לא תקינים. בדקו את החדר, התאריך והשעות',
+	waitlistNumbers: 'בניין ומספר חדר צריכים להיות מספרים שלמים וחיוביים',
 	alreadyWaiting: 'כבר נרשמת לרשימת ההמתנה לזמן הזה',
 	studentsOnly: 'רק סטודנטים יכולים להצטרף לרשימת ההמתנה',
 	noSuchRoom: 'החדר הזה לא קיים',
@@ -63,9 +66,13 @@ const $ = (id) => document.getElementById(id);
 
 const state = {
 	user: readStoredUser(),
-	/** The last search that passed the form's checks: what "שריון" books. */
-	search: null,
 };
+
+/**
+ * Moves on at every logout. An answer to a request sent before it belongs to
+ * the user who left, so it is dropped (see `handledElsewhere`).
+ */
+let session = 0;
 
 function readStoredUser() {
 	try {
@@ -83,6 +90,7 @@ async function api(path, { method = 'GET', body } = {}) {
 		headers['X-User-Id'] = state.user.idNumber;
 		headers['X-User-Email'] = state.user.email;
 	}
+	const sentIn = session;
 	let response;
 	try {
 		response = await fetch('/api' + path, {
@@ -91,9 +99,10 @@ async function api(path, { method = 'GET', body } = {}) {
 			body: body === undefined ? undefined : JSON.stringify(body),
 		});
 	} catch {
-		throw new ApiError('NETWORK', 0);
+		throw new ApiError(sentIn === session ? 'NETWORK' : 'STALE', 0);
 	}
 	const data = response.status === 204 ? null : await response.json().catch(() => null);
+	if (sentIn !== session) throw new ApiError('STALE', response.status);
 	if (!response.ok) {
 		throw new ApiError((data && data.error) || 'UNKNOWN', response.status);
 	}
@@ -122,12 +131,28 @@ function setText(element, text) {
 	element.replaceChildren(...nodes);
 }
 
+/** Counts the writes to each message, so a late write never covers a newer one. */
+const messageWrites = new WeakMap();
+
+function nextWrite(element) {
+	const write = (messageWrites.get(element) ?? 0) + 1;
+	messageWrites.set(element, write);
+	return write;
+}
+
 function showMessage(element, text) {
-	setText(element.querySelector('.alert-text'), text);
+	const write = nextWrite(element);
+	const target = element.querySelector('.alert-text');
+	target.textContent = '';
 	element.hidden = false;
+	// The text goes in a frame later: a screen reader then announces it even when it is the same text again.
+	requestAnimationFrame(() => {
+		if (messageWrites.get(element) === write) setText(target, text);
+	});
 }
 
 function hideMessage(element) {
+	nextWrite(element);
 	element.hidden = true;
 	element.querySelector('.alert-text').textContent = '';
 }
@@ -197,6 +222,7 @@ function israelParts(date) {
 			year: 'numeric',
 			hour: '2-digit',
 			minute: '2-digit',
+			second: '2-digit',
 			hourCycle: 'h23',
 		})
 			.formatToParts(date)
@@ -210,10 +236,19 @@ function formatInstant(instant) {
 	return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
-/** Now in Israel: { date: "YYYY-MM-DD", time: "HH:MM" }, the formats of the date and time inputs. */
+/** Now in Israel: { date: "YYYY-MM-DD", time: "HH:MM:SS" }. */
 function nowInIsrael() {
 	const parts = israelParts(new Date());
-	return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+	return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}:${parts.second}` };
+}
+
+/**
+ * Whether a time from a form ("HH:MM" on that date) has already begun. The
+ * server counts seconds too, so 08:00 has begun at 08:00:30.
+ */
+function hasBegun(date, from) {
+	const now = nowInIsrael();
+	return date < now.date || (date === now.date && `${from}:00` < now.time);
 }
 
 function messageFor(error, specific = {}) {
@@ -222,8 +257,12 @@ function messageFor(error, specific = {}) {
 	return MESSAGES.unexpected;
 }
 
-/** A 401 in the app means the stored user is no longer valid: back to login. */
-function handleLoggedOut(error) {
+/**
+ * Errors with nothing to show where they happened: an answer that belongs to an
+ * earlier login, or a 401, which means the stored user is no longer valid (back to login).
+ */
+function handledElsewhere(error) {
+	if (error.code === 'STALE') return true;
 	if (error.code !== 'UNAUTHENTICATED') return false;
 	logOut();
 	showMessage($('login-error'), MESSAGES.loggedOut);
@@ -247,12 +286,21 @@ function submitButton(form) {
 /* ---------- checks in the forms (the server checks again) ---------- */
 
 function clearMarks(form) {
-	for (const element of form.elements) element.removeAttribute('aria-invalid');
+	for (const element of form.elements) {
+		element.removeAttribute('aria-invalid');
+		element.removeAttribute('aria-describedby');
+	}
+}
+
+/** Marks a field as wrong, with the message that says why. */
+function mark(field, error) {
+	field.setAttribute('aria-invalid', 'true');
+	field.setAttribute('aria-describedby', error.id);
 }
 
 /** Marks a field as wrong, says why and moves the focus to it. Returns false. */
 function reject(form, name, error, message) {
-	form[name].setAttribute('aria-invalid', 'true');
+	mark(form[name], error);
 	showMessage(error, message);
 	form[name].focus();
 	return false;
@@ -262,7 +310,7 @@ function reject(form, name, error, message) {
 function allFilled(form, values, error) {
 	const missing = Object.keys(values).filter((name) => !values[name]);
 	if (!missing.length) return true;
-	for (const name of missing) form[name].setAttribute('aria-invalid', 'true');
+	for (const name of missing) mark(form[name], error);
 	showMessage(error, MESSAGES.missingFields);
 	form[missing[0]].focus();
 	return false;
@@ -274,9 +322,8 @@ function allFilled(form, values, error) {
  */
 function validTimes(form, values, error, { startMayHavePassed = false } = {}) {
 	if (values.to <= values.from) return reject(form, 'to', error, MESSAGES.endBeforeStart);
-	const now = nowInIsrael();
-	if (values.date < now.date) return reject(form, 'date', error, MESSAGES.pastDate);
-	if (!startMayHavePassed && values.date === now.date && values.from < now.time) {
+	if (values.date < nowInIsrael().date) return reject(form, 'date', error, MESSAGES.pastDate);
+	if (!startMayHavePassed && hasBegun(values.date, values.from)) {
 		return reject(form, 'from', error, MESSAGES.startPassed);
 	}
 	return true;
@@ -307,6 +354,7 @@ async function onLogin(event) {
 			sessionStorage.setItem(USER_KEY, JSON.stringify(user));
 			form.reset();
 			render();
+			tabs()[0]?.focus();
 		} catch (e) {
 			showMessage(error, messageFor(e, { UNAUTHENTICATED: MESSAGES.loginMismatch, INVALID: MESSAGES.loginMismatch }));
 		}
@@ -314,6 +362,7 @@ async function onLogin(event) {
 }
 
 function logOut() {
+	session++;
 	state.user = null;
 	sessionStorage.removeItem(USER_KEY);
 	resetApp();
@@ -324,7 +373,7 @@ function logOut() {
 
 /** What opening a tab loads; the forms need nothing. */
 const ON_OPEN = {
-	'tab-notifications': () => loadNotifications(),
+	'tab-notifications': () => openNotifications(),
 	'tab-mine': () => openMyBookings(),
 	'tab-rooms': () => loadRooms(),
 };
@@ -366,6 +415,10 @@ async function onSearch(event) {
 	const error = $('search-error');
 	clearMarks(form);
 	hideMessages('search-error', 'search-success');
+	// The rows on screen always belong to the times in the form: a new search starts from none,
+	// and the answer to an earlier one is dropped.
+	searchRequest++;
+	clearResults();
 
 	const values = {
 		date: form.date.value,
@@ -375,63 +428,135 @@ async function onSearch(event) {
 	};
 	if (!allFilled(form, values, error)) return;
 	if (!isPositiveWhole(values.participants)) {
-		reject(form, 'participants', error, MESSAGES.participantsMin);
+		const whole = Number.isInteger(Number(values.participants));
+		reject(form, 'participants', error, whole ? MESSAGES.participantsMin : MESSAGES.participantsWhole);
 		return;
 	}
 	if (!validTimes(form, values, error)) return;
 
-	state.search = { ...values, participants: Number(values.participants) };
-	await whileBusy(submitButton(form), runSearch);
+	const search = { ...values, participants: Number(values.participants) };
+	await whileBusy(submitButton(form), () => runSearch(search));
 }
 
-/** Shows the rooms that are free for the last search. */
-async function runSearch() {
+/**
+ * Shows the rooms that are free for a search. Each row books with the search it
+ * came from. After a failed booking the booking's message stays (`keepMessage`).
+ */
+async function runSearch(search, { keepMessage = false } = {}) {
 	const request = ++searchRequest;
-	const { date, from, to, participants } = state.search;
+	const { date, from, to, participants } = search;
 	const query = new URLSearchParams({ date, from, to, participants: String(participants) });
 	try {
 		const rooms = await api(`/rooms/available?${query}`);
 		if (request !== searchRequest) return;
-		const list = $('search-results');
-		list.replaceChildren(...rooms.map(roomResult));
+		$('search-results').replaceChildren(...rooms.map((room) => roomResult(room, search)));
 		updateResults();
-		$('search-empty').hidden = rooms.length !== 0;
+		if (rooms.length === 0) await showNoFreeRoom(search, request);
 	} catch (e) {
-		if (request !== searchRequest || handleLoggedOut(e)) return;
+		if (request !== searchRequest || handledElsewhere(e)) return;
 		clearResults();
-		showMessage($('search-error'), messageFor(e, { INVALID: MESSAGES.searchInvalid, FORBIDDEN: MESSAGES.studentsBook }));
+		if (!keepMessage) {
+			showMessage($('search-error'), messageFor(e, { INVALID: MESSAGES.searchInvalid, FORBIDDEN: MESSAGES.studentsBook }));
+		}
 	}
+}
+
+/**
+ * No room is free. The rooms that fit and are open at that time are taken then,
+ * and each one can be waited for. With none, waiting would not help.
+ */
+async function showNoFreeRoom(search, request) {
+	let taken = null;
+	try {
+		const fit = (await api('/rooms')).filter((room) => room.capacity >= search.participants);
+		const open = await Promise.all(fit.map(async (room) => {
+			const windows = await api(`/rooms/${room.building}/${room.number}/availability`);
+			return windows.some((w) => w.date === search.date && w.from <= search.from && w.to >= search.to);
+		}));
+		taken = fit.filter((room, index) => open[index]);
+	} catch (e) {
+		if (handledElsewhere(e)) return;
+		// Without the rooms the student still learns that nothing is free.
+	}
+	if (request !== searchRequest) return;
+	let text = 'אין חדר פנוי בזמן הזה.';
+	if (taken?.length) {
+		text += ' החדרים האלה מתאימים אבל תפוסים. אפשר להירשם לרשימת ההמתנה של חדר, ונודיע לכם כאן כשהוא מתפנה.';
+	} else if (taken) {
+		text += ` אין חדר שמתאים ${forParticipants(search.participants)} ופתוח לשריון בזמן הזה. אפשר לנסות זמן אחר או פחות משתתפים.`;
+	}
+	$('search-empty-text').textContent = text;
+	const list = $('taken-rooms');
+	list.replaceChildren(...(taken ?? []).map((room) => takenRoom(room, search)));
+	list.hidden = !taken?.length;
+	$('search-empty').hidden = false;
+}
+
+/** 11 → "ל-11 משתתפים" */
+function forParticipants(count) {
+	return count === 1 ? 'למשתתף אחד' : `ל-${count} משתתפים`;
+}
+
+function takenRoom(room, search) {
+	const item = document.createElement('li');
+	const wait = makeButton('רשימת המתנה', 'btn btn-secondary');
+	wait.setAttribute('aria-label', `רשימת המתנה לחדר ${roomName(room)}`);
+	wait.addEventListener('click', () => waitFor(room, search));
+	item.append(rowText(`חדר ${roomName(room)}`, `תפוס בזמן הזה · ${capacityText(room.capacity)}`), rowActions(wait));
+	return item;
+}
+
+/** Opens the waitlist form with the room and the search's date and times already in it. */
+function waitFor(room, search) {
+	const form = $('waitlist-form');
+	clearMarks(form);
+	hideMessages('waitlist-error', 'waitlist-success');
+	form.building.value = room.building;
+	form.number.value = room.number;
+	form.date.value = search.date;
+	form.from.value = search.from;
+	form.to.value = search.to;
+	selectTab($('tab-waitlist'));
+	submitButton(form).focus();
 }
 
 /** The count above the results, and the list itself, follow how many rows are left. */
 function updateResults() {
 	const list = $('search-results');
 	const count = list.children.length;
+	// A live region that stays on the page, so its new text is announced; emptied rather than hidden.
 	const summary = $('search-summary');
-	summary.textContent = count === 1 ? 'חדר אחד פנוי' : `${count} חדרים פנויים`;
-	summary.hidden = count === 0;
+	summary.textContent = count === 0 ? '' : count === 1 ? 'חדר אחד פנוי' : `${count} חדרים פנויים`;
 	list.hidden = count === 0;
 }
 
 function clearResults() {
 	$('search-results').replaceChildren();
 	$('search-results').hidden = true;
-	$('search-summary').hidden = true;
+	$('search-summary').textContent = '';
 	$('search-empty').hidden = true;
+	$('search-empty-text').textContent = '';
+	$('taken-rooms').replaceChildren();
 }
 
-function roomResult(room) {
+function roomResult(room, search) {
 	const item = document.createElement('li');
 	const book = makeButton('שריון', 'btn btn-primary');
 	book.setAttribute('aria-label', `שריון חדר ${roomName(room)}`);
-	book.addEventListener('click', () => onBook(room, item, book));
+	book.addEventListener('click', () => onBook(room, search, item, book));
 	item.append(rowText(`חדר ${roomName(room)}`, capacityText(room.capacity)), rowActions(book));
 	return item;
 }
 
-async function onBook(room, item, button) {
+async function onBook(room, search, item, button) {
 	hideMessages('search-error', 'search-success');
-	const { date, from, to, participants } = state.search;
+	// The page may have stayed open past the start; the server would turn it down.
+	if (hasBegun(search.date, search.from)) {
+		clearResults();
+		showMessage($('search-error'), MESSAGES.startPassed);
+		return;
+	}
+	const { date, from, to, participants } = search;
 	button.disabled = true;
 	try {
 		const booking = await api('/bookings', {
@@ -439,11 +564,13 @@ async function onBook(room, item, button) {
 			body: { building: room.building, number: room.number, date, from, to, participants },
 		});
 		showMessage($('search-success'), `החדר ${roomName(booking)} שוריין ל-${formatWhen(booking)}`);
-		// The room is no longer free at that time.
+		// The room is no longer free at that time. The focus goes to the next room, or to the confirmation.
+		const next = item.nextElementSibling ?? item.previousElementSibling;
 		item.remove();
 		updateResults();
+		(next ? next.querySelector('button') : $('search-success')).focus();
 	} catch (e) {
-		if (handleLoggedOut(e)) return;
+		if (handledElsewhere(e)) return;
 		showMessage($('search-error'), messageFor(e, {
 			OVERLAP: MESSAGES.takenMeanwhile,
 			NOT_AVAILABLE: MESSAGES.notOpen,
@@ -453,22 +580,8 @@ async function onBook(room, item, button) {
 			FORBIDDEN: MESSAGES.studentsBook,
 		}));
 		// Something changed since the search: show what is free now.
-		await runSearch();
+		await runSearch(search, { keepMessage: true });
 	}
-}
-
-/** No room is free: go to the waitlist with the same date and times. */
-function onSearchToWaitlist() {
-	const form = $('waitlist-form');
-	clearMarks(form);
-	hideMessages('waitlist-error', 'waitlist-success');
-	if (state.search) {
-		form.date.value = state.search.date;
-		form.from.value = state.search.from;
-		form.to.value = state.search.to;
-	}
-	selectTab($('tab-waitlist'));
-	form.building.focus();
 }
 
 /* ---------- story 3: my bookings and cancelling ---------- */
@@ -491,7 +604,7 @@ async function loadMyBookings() {
 		list.hidden = bookings.length === 0;
 		empty.hidden = bookings.length !== 0;
 	} catch (e) {
-		if (request !== bookingsRequest || handleLoggedOut(e)) return;
+		if (request !== bookingsRequest || handledElsewhere(e)) return;
 		list.hidden = true;
 		empty.hidden = true;
 		showMessage($('mine-error'), messageFor(e, { FORBIDDEN: MESSAGES.studentsBook }));
@@ -539,7 +652,7 @@ async function cancelBooking(booking, yes, no) {
 		await api(`/bookings/${encodeURIComponent(booking.id)}`, { method: 'DELETE' });
 		showMessage($('mine-success'), MESSAGES.cancelled);
 	} catch (e) {
-		if (handleLoggedOut(e)) return;
+		if (handledElsewhere(e)) return;
 		showMessage($('mine-error'), messageFor(e, {
 			ALREADY_CANCELLED: MESSAGES.alreadyCancelled,
 			NOT_FOUND: MESSAGES.noSuchBooking,
@@ -567,7 +680,13 @@ async function onJoinWaitlist(event) {
 		from: form.from.value,
 		to: form.to.value,
 	};
-	if (!allFilled(form, values, error) || !validTimes(form, values, error)) return;
+	if (!allFilled(form, values, error)) return;
+	const wrong = ['building', 'number'].find((name) => !isPositiveWhole(values[name]));
+	if (wrong) {
+		reject(form, wrong, error, MESSAGES.waitlistNumbers);
+		return;
+	}
+	if (!validTimes(form, values, error)) return;
 
 	await whileBusy(submitButton(form), async () => {
 		try {
@@ -577,41 +696,91 @@ async function onJoinWaitlist(event) {
 			});
 			showMessage($('waitlist-success'), `נוספת לרשימת ההמתנה לחדר ${roomName(entry)} ב-${formatWhen(entry)}`);
 		} catch (e) {
-			if (handleLoggedOut(e)) return;
-			// The form already checked every other INVALID case, so here it means the time is free.
-			showMessage(error, messageFor(e, {
-				INVALID: MESSAGES.timeIsFree,
+			if (handledElsewhere(e)) return;
+			let message = messageFor(e, {
+				INVALID: MESSAGES.waitlistInvalid,
 				DUPLICATE: MESSAGES.alreadyWaiting,
 				NOT_FOUND: MESSAGES.noSuchRoom,
 				NOT_AVAILABLE: MESSAGES.notOpen,
 				FORBIDDEN: MESSAGES.studentsOnly,
-			}));
+			});
+			// The server turns a free time down as INVALID: then the student can book instead.
+			if (e.code === 'INVALID') {
+				try {
+					if (await isFreeThen(values)) message = MESSAGES.timeIsFree;
+				} catch (lookup) {
+					if (handledElsewhere(lookup)) return;
+				}
+			}
+			showMessage(error, message);
 		}
 	});
+}
+
+async function isFreeThen({ building, number, date, from, to }) {
+	const free = await api(`/rooms/available?${new URLSearchParams({ date, from, to, participants: '1' })}`);
+	return free.some((room) => room.building === Number(building) && room.number === Number(number));
 }
 
 /* ---------- story 4: notifications ---------- */
 
 let notificationsRequest = 0;
 
+/** How often the notifications are fetched again while the page is open. */
+const NOTIFICATIONS_REFRESH_MS = 30_000;
+let notificationsTimer = 0;
+
+/** The notifications the user has had on screen since login; the tab counts the others as new. */
+const seenNotifications = new Set();
+
+function openNotifications() {
+	hideMessage($('notifications-error'));
+	return loadNotifications();
+}
+
+/** Fetches the notifications: the list when its tab is open, and the count of new ones on the tab. */
 async function loadNotifications() {
 	const request = ++notificationsRequest;
+	const panel = $('panel-notifications');
 	const list = $('notifications');
 	const empty = $('notifications-empty');
-	const error = $('notifications-error');
-	hideMessage(error);
 	try {
 		const items = await api('/notifications');
 		if (request !== notificationsRequest) return;
-		list.replaceChildren(...items.map(notificationItem));
-		list.hidden = items.length === 0;
-		empty.hidden = items.length !== 0;
+		if (!panel.hidden) {
+			hideMessage($('notifications-error'));
+			list.replaceChildren(...items.map(notificationItem));
+			list.hidden = items.length === 0;
+			empty.hidden = items.length !== 0;
+			for (const item of items) seenNotifications.add(item.id);
+		}
+		showNewCount(items);
 	} catch (e) {
-		if (request !== notificationsRequest || handleLoggedOut(e)) return;
+		if (request !== notificationsRequest || handledElsewhere(e)) return;
+		// A refresh in the background stays quiet; the open tab says what went wrong.
+		if (panel.hidden) return;
 		list.hidden = true;
 		empty.hidden = true;
-		showMessage(error, messageFor(e));
+		showMessage($('notifications-error'), messageFor(e));
 	}
+}
+
+function showNewCount(items) {
+	const count = items.filter((item) => !item.read && !seenNotifications.has(item.id)).length;
+	const badge = $('notifications-badge');
+	badge.replaceChildren();
+	badge.hidden = count === 0;
+	if (count === 0) return;
+	const number = makeElement('span', '', String(count));
+	number.setAttribute('aria-hidden', 'true');
+	badge.append(number, makeElement('span', 'visually-hidden', count === 1 ? ', חדשה אחת' : `, ${count} חדשות`));
+}
+
+function startNotificationsRefresh() {
+	clearInterval(notificationsTimer);
+	notificationsTimer = setInterval(loadNotifications, NOTIFICATIONS_REFRESH_MS);
+	// The tab already shows how many are new, whichever tab opens first.
+	if ($('panel-notifications').hidden) loadNotifications();
 }
 
 function notificationItem(notification) {
@@ -622,6 +791,8 @@ function notificationItem(notification) {
 	const time = document.createElement('time');
 	time.dateTime = notification.createdAt;
 	time.textContent = formatInstant(notification.createdAt);
+	// The dot is only seen; a screen reader hears "חדש" instead.
+	if (!notification.read) body.append(makeElement('span', 'visually-hidden', 'חדש. '));
 	body.append(makeElement('p', '', notification.message), time);
 	item.append(dot, body);
 	return item;
@@ -644,9 +815,10 @@ async function loadRooms(choose) {
 			new Option(`${roomName(room)} (${capacityText(room.capacity)})`, roomName(room))));
 		if (rooms.some((room) => roomName(room) === wanted)) picker.value = wanted;
 		picker.disabled = rooms.length === 0;
+		submitButton($('window-form')).disabled = rooms.length === 0;
 		await loadWindows();
 	} catch (e) {
-		if (request !== roomsRequest || handleLoggedOut(e)) return;
+		if (request !== roomsRequest || handledElsewhere(e)) return;
 		showMessage($('window-error'), messageFor(e, { FORBIDDEN: MESSAGES.adminsOnly }));
 	}
 }
@@ -667,12 +839,17 @@ async function loadWindows() {
 	try {
 		const windows = await api(`/rooms/${building}/${number}/availability`);
 		if (request !== windowsRequest) return;
-		list.replaceChildren(...windows.map((window_) => makeElement('li', '', formatWhen(window_))));
+		// One span per row: the row is a flex box, and the date and the time range must stay one text.
+		list.replaceChildren(...windows.map((window_) => {
+			const item = document.createElement('li');
+			item.append(makeElement('span', '', formatWhen(window_)));
+			return item;
+		}));
 		list.hidden = windows.length === 0;
 		empty.textContent = MESSAGES.noWindowsYet;
 		empty.hidden = windows.length !== 0;
 	} catch (e) {
-		if (request !== windowsRequest || handleLoggedOut(e)) return;
+		if (request !== windowsRequest || handledElsewhere(e)) return;
 		list.hidden = true;
 		empty.hidden = true;
 		showMessage($('window-error'), messageFor(e, { NOT_FOUND: MESSAGES.noSuchRoom }));
@@ -709,7 +886,7 @@ async function onAddRoom(event) {
 			// The new room is the one to open for booking next.
 			await loadRooms(roomName(room));
 		} catch (e) {
-			if (handleLoggedOut(e)) return;
+			if (handledElsewhere(e)) return;
 			showMessage(error, messageFor(e, {
 				DUPLICATE: MESSAGES.roomExists,
 				INVALID: MESSAGES.roomNumbers,
@@ -741,7 +918,7 @@ async function onAddWindow(event) {
 			showMessage($('window-success'), `החדר ${roomName(window_)} פתוח לשריון ב-${formatWhen(window_)}`);
 			await loadWindows();
 		} catch (e) {
-			if (handleLoggedOut(e)) return;
+			if (handledElsewhere(e)) return;
 			showMessage(error, messageFor(e, {
 				NOT_FOUND: MESSAGES.noSuchRoom,
 				INVALID: MESSAGES.windowInvalid,
@@ -759,7 +936,11 @@ function onPickRoom() {
 /* ---------- screens ---------- */
 
 function resetApp() {
-	state.search = null;
+	clearInterval(notificationsTimer);
+	seenNotifications.clear();
+	$('notifications-badge').replaceChildren();
+	$('notifications-badge').hidden = true;
+	searchRequest++;
 	$('greeting').textContent = '';
 	for (const form of document.querySelectorAll('#app-screen form')) {
 		form.reset();
@@ -771,6 +952,7 @@ function resetApp() {
 		$(id).hidden = true;
 	}
 	for (const alert of document.querySelectorAll('#app-screen .alert')) hideMessage(alert);
+	submitButton($('window-form')).disabled = true;
 }
 
 function render() {
@@ -788,13 +970,13 @@ function render() {
 	const today = nowInIsrael().date;
 	for (const id of ['search-date', 'wl-date', 'window-date']) $(id).min = today;
 	selectTab($(visible[0]));
+	startNotificationsRefresh();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
 	$('login-form').addEventListener('submit', onLogin);
 	$('logout').addEventListener('click', logOut);
 	$('search-form').addEventListener('submit', onSearch);
-	$('search-to-waitlist').addEventListener('click', onSearchToWaitlist);
 	$('waitlist-form').addEventListener('submit', onJoinWaitlist);
 	$('room-form').addEventListener('submit', onAddRoom);
 	$('window-form').addEventListener('submit', onAddWindow);
@@ -803,5 +985,9 @@ document.addEventListener('DOMContentLoaded', () => {
 		tab.addEventListener('click', () => selectTab(tab));
 		tab.addEventListener('keydown', onTabKey);
 	}
+	// Back to the page after a while: a waitlist notification may have come meanwhile.
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible' && state.user) loadNotifications();
+	});
 	render();
 });

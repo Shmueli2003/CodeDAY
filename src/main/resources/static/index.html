@@ -53,7 +53,7 @@
 			<button type="button" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="false" tabindex="-1" hidden>חיפוש חדר</button>
 			<button type="button" role="tab" id="tab-mine" aria-controls="panel-mine" aria-selected="false" tabindex="-1" hidden>השריונים שלי</button>
 			<button type="button" role="tab" id="tab-waitlist" aria-controls="panel-waitlist" aria-selected="false" tabindex="-1" hidden>רשימת המתנה</button>
-			<button type="button" role="tab" id="tab-notifications" aria-controls="panel-notifications" aria-selected="false" tabindex="-1">התראות</button>
+			<button type="button" role="tab" id="tab-notifications" aria-controls="panel-notifications" aria-selected="false" tabindex="-1">התראות<span id="notifications-badge" class="tab-badge" hidden></span></button>
 		</nav>
 
 		<main class="content">
@@ -87,20 +87,21 @@
 					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
 					<span class="alert-text"></span>
 				</p>
-				<p id="search-success" class="alert alert-success" role="status" hidden>
+				<p id="search-success" class="alert alert-success" role="status" tabindex="-1" hidden>
 					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12.5 2.8 2.8L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 					<span class="alert-text"></span>
 				</p>
-				<p id="search-summary" class="summary" aria-live="polite" hidden></p>
+				<p id="search-summary" class="summary" aria-live="polite"></p>
 				<ul id="search-results" class="list" aria-label="חדרים פנויים" hidden></ul>
+				<!-- No free room: the rooms that fit but are taken then, each with a way to wait for it -->
 				<div id="search-empty" class="empty-state" hidden>
-					<p>אין חדר פנוי בזמן הזה. אפשר להירשם לרשימת ההמתנה של חדר מסוים, ונודיע לך כאן כשהוא מתפנה.</p>
-					<button type="button" id="search-to-waitlist" class="btn btn-secondary">מעבר לרשימת ההמתנה</button>
+					<p id="search-empty-text"></p>
+					<ul id="taken-rooms" class="list" aria-label="חדרים תפוסים שמתאימים" hidden></ul>
 				</div>
 			</section>
 
 			<!-- Story 3: my bookings, and cancelling one (student) -->
-			<section id="panel-mine" class="card panel" role="tabpanel" aria-labelledby="tab-mine" hidden>
+			<section id="panel-mine" class="card panel" role="tabpanel" aria-labelledby="tab-mine" tabindex="0" hidden>
 				<h2 id="mine-heading" class="heading-m" tabindex="-1">השריונים שלי</h2>
 				<p id="mine-error" class="alert alert-error" role="alert" hidden>
 					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
@@ -114,7 +115,7 @@
 				<p id="my-bookings-empty" class="empty" hidden>אין שריונים עדיין</p>
 			</section>
 
-			<section id="panel-notifications" class="card panel" role="tabpanel" aria-labelledby="tab-notifications" hidden>
+			<section id="panel-notifications" class="card panel" role="tabpanel" aria-labelledby="tab-notifications" tabindex="0" hidden>
 				<h2 class="heading-m">התראות</h2>
 				<p id="notifications-error" class="alert alert-error" role="alert" hidden>
 					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
@@ -204,7 +205,7 @@
 					<p class="muted">הזמנים שבהם אפשר לשריין את החדר. זמן שחופף לזמן קיים, או צמוד אליו, מתאחד איתו.</p>
 					<form id="window-form" class="form" novalidate>
 						<div class="row row-4">
-							<div class="field">
+							<div class="field field-wide">
 								<label for="window-room">חדר</label>
 								<select id="window-room" name="room" required></select>
 							</div>
@@ -222,7 +223,8 @@
 							</div>
 						</div>
 						<div>
-							<button type="submit" class="btn btn-primary">הוספת זמינות</button>
+							<!-- Enabled once there is a room to open -->
+							<button type="submit" class="btn btn-primary" disabled>הוספת זמינות</button>
 						</div>
 					</form>
 					<p id="window-error" class="alert alert-error" role="alert" hidden>

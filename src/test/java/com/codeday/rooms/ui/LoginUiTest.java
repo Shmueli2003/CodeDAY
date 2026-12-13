@@ -103,9 +103,9 @@ class LoginUiTest extends UiTestBase {
 		open();
 		page.evaluate("() => sessionStorage.setItem('codeday.user', JSON.stringify({idNumber: '999999998', "
 				+ "email: 'gone@campus.ac.il', firstName: 'Gone', lastName: 'User', role: 'STUDENT'}))");
-		page.reload();
 
-		openTab("השריונים שלי");
+		// The page asks the server for the notifications as soon as it loads.
+		page.reload();
 
 		assertThat(page.getByRole(AriaRole.ALERT)).hasText("צריך להתחבר שוב");
 		assertThat(page.getByLabel("תעודת זהות")).isVisible();
