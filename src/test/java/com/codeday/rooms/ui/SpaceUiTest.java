@@ -1,6 +1,7 @@
 package com.codeday.rooms.ui;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.AriaRole;
@@ -49,6 +50,13 @@ class SpaceUiTest extends UiTestBase {
 
 	private Locator resultRow(Locator within, String title) {
 		return within.getByRole(AriaRole.LISTITEM).filter(new Locator.FilterOptions().setHasText(title));
+	}
+
+	/** The photo is on the screen and its file came: an image that failed has no width. */
+	private void assertLoaded(Locator photo) {
+		photo.scrollIntoViewIfNeeded();
+		assertThat(photo).hasJSProperty("complete", true);
+		assertThat((Integer) photo.evaluate("img => img.naturalWidth")).isGreaterThan(0);
 	}
 
 	@Test
@@ -104,6 +112,64 @@ class SpaceUiTest extends UiTestBase {
 		assertThat(button(map(), "M1")).hasAttribute("aria-pressed", "false");
 		assertThat(heading).hasText("M2 · חדר ישיבות קטן");
 		assertThat(details()).containsText("מסך נגיעה חכם");
+	}
+
+	@Test
+	void theSpaceShowsAPhotoOfItsOpenSpace() {
+		logIn(DANA_ID, DANA_EMAIL);
+
+		openTab("המרחב");
+
+		Locator photo = space().getByRole(AriaRole.IMG, new Locator.GetByRoleOptions().setName("ה-Open Space של ה-eXlab"));
+		assertThat(photo).isVisible();
+		assertLoaded(photo);
+		assertThat(space()).containsText("צילום: המכללה האקדמית ספיר");
+	}
+
+	@Test
+	void choosingARoomShowsItsPhotosAndARoomWithoutPhotosShowsNone() {
+		logIn(DANA_ID, DANA_EMAIL);
+		openTab("המרחב");
+		Locator photos = details().getByRole(AriaRole.IMG);
+
+		button(map(), "W2–W3").click();
+
+		assertThat(photos).hasCount(3);
+		for (int i = 0; i < 3; i++) {
+			assertThat(photos.nth(i)).hasAttribute("alt", Pattern.compile("^אזור העבודה W2–W3: .+"));
+			assertLoaded(photos.nth(i));
+		}
+		assertThat(details()).containsText("צילום: המכללה האקדמית ספיר");
+
+		button(map(), "M1").click();
+
+		assertThat(photos).hasCount(1);
+		assertThat(details().getByRole(AriaRole.IMG, new Locator.GetByRoleOptions().setName("חדר הישיבות M1"))).isVisible();
+		assertLoaded(photos.first());
+
+		button(map(), "GR").click();
+
+		assertThat(photos).hasCount(0);
+		assertThat(details()).not().containsText("צילום");
+	}
+
+	@Test
+	void onAPhoneARoomsPhotosFitTheScreen() {
+		page.setViewportSize(375, 812);
+		logIn(DANA_ID, DANA_EMAIL);
+		openTab("המרחב");
+
+		button(map(), "W2–W3").click();
+
+		Locator photos = details().getByRole(AriaRole.IMG);
+		assertThat(photos).hasCount(3);
+		for (int i = 0; i < 3; i++) {
+			photos.nth(i).scrollIntoViewIfNeeded();
+			BoundingBox box = photos.nth(i).boundingBox();
+			assertThat(box.x).isGreaterThanOrEqualTo(0);
+			assertThat(box.x + box.width).isLessThanOrEqualTo(375);
+		}
+		assertThat((Integer) page.evaluate("() => document.documentElement.scrollWidth")).isLessThanOrEqualTo(375);
 	}
 
 	@Test
