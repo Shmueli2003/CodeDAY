@@ -16,6 +16,14 @@ class CurrentUserTest {
 	}
 
 	@Test
+	void forbiddenMessagesNameTheRoleInPlainWords() {
+		assertThatThrownBy(() -> new CurrentUser("111111118", Role.STUDENT).require(Role.ADMIN))
+				.hasMessage("Only administrators can do this");
+		assertThatThrownBy(() -> new CurrentUser("333333334", Role.ADMIN).require(Role.STUDENT))
+				.hasMessage("Only students can do this");
+	}
+
+	@Test
 	void requireRejectsAnotherRoleAsForbidden() {
 		assertThatThrownBy(() -> new CurrentUser("111111118", Role.STUDENT).require(Role.ADMIN))
 				.isInstanceOf(AppException.class)
