@@ -63,6 +63,13 @@ p {
 	font-weight: 700;
 }
 
+.heading-s {
+	margin: 0;
+	font-size: 16px;
+	line-height: 24px;
+	font-weight: 600;
+}
+
 .heading-m {
 	font-size: 20px;
 	line-height: 28px;
@@ -104,6 +111,10 @@ p {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.row-4 {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .field {
 	display: flex;
 	flex-direction: column;
@@ -117,7 +128,8 @@ p {
 	font-weight: 500;
 }
 
-.field input {
+.field input,
+.field select {
 	width: 100%;
 	min-height: 48px;
 	padding: var(--space-12);
@@ -134,13 +146,15 @@ p {
 	opacity: 1;
 }
 
-.field input:focus-visible {
+.field input:focus-visible,
+.field select:focus-visible {
 	outline: none;
 	border-color: var(--color-brand);
 	box-shadow: 0 0 0 3px var(--color-brand-subtle);
 }
 
-.field input[aria-invalid="true"] {
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
 	border-color: var(--color-danger-text);
 }
 
@@ -184,6 +198,15 @@ p {
 
 .btn-secondary:hover:not(:disabled) {
 	background: var(--color-bg-page);
+}
+
+.btn-danger {
+	background: var(--color-danger-text);
+	color: var(--color-text-on-primary);
+}
+
+.btn-danger:hover:not(:disabled) {
+	background: #861f17;
 }
 
 .btn-block {
@@ -315,6 +338,106 @@ p {
 	align-self: flex-start;
 }
 
+/* A panel with more than one card (the administrator's rooms) */
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-24);
+}
+
+/* Lists of rooms, bookings and windows */
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	overflow: hidden;
+}
+
+.list > li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-12) var(--space-16);
+	padding: var(--space-16) var(--space-20);
+	background: var(--color-bg-surface);
+}
+
+.list > li + li {
+	border-top: 1px solid var(--color-border);
+}
+
+.row-text {
+	display: flex;
+	flex: 1 1 220px;
+	flex-direction: column;
+	gap: var(--space-4);
+	min-width: 0;
+}
+
+.row-title {
+	font-weight: 600;
+}
+
+.row-meta {
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--color-text-muted);
+}
+
+.row-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-12);
+}
+
+.row-actions .btn-primary {
+	align-self: center;
+}
+
+.confirm-text {
+	font-weight: 500;
+}
+
+.badge {
+	display: inline-flex;
+	padding: 2px var(--space-8);
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	border-radius: 999px;
+}
+
+.badge-active {
+	background: var(--color-success-bg);
+	color: var(--color-success-text);
+}
+
+.badge-cancelled {
+	background: var(--color-bg-page);
+	color: var(--color-text-muted);
+}
+
+.summary {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--color-text-muted);
+}
+
+/* No free room: a way to the waitlist */
+.empty-state {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-12);
+	padding: var(--space-20);
+	border: 1px dashed var(--color-border);
+	border-radius: var(--radius-sm);
+}
+
 /* Notifications */
 .notifications {
 	margin: 0;
@@ -394,6 +517,14 @@ p {
 	.row-2,
 	.row-3 {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.row-4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.list > li {
+		padding: var(--space-12) var(--space-16);
 	}
 
 	.panel .btn-primary {

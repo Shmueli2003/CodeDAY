@@ -47,13 +47,74 @@
 			</div>
 		</header>
 
+		<!-- Which tabs show depends on the role: rooms for an administrator, the rest for a student. -->
 		<nav class="tabs" role="tablist" aria-label="אזורים">
-			<button type="button" role="tab" id="tab-notifications" aria-controls="panel-notifications" aria-selected="true">התראות</button>
-			<button type="button" role="tab" id="tab-waitlist" aria-controls="panel-waitlist" aria-selected="false" tabindex="-1">רשימת המתנה</button>
+			<button type="button" role="tab" id="tab-rooms" aria-controls="panel-rooms" aria-selected="false" tabindex="-1" hidden>חדרים</button>
+			<button type="button" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="false" tabindex="-1" hidden>חיפוש חדר</button>
+			<button type="button" role="tab" id="tab-mine" aria-controls="panel-mine" aria-selected="false" tabindex="-1" hidden>השריונים שלי</button>
+			<button type="button" role="tab" id="tab-waitlist" aria-controls="panel-waitlist" aria-selected="false" tabindex="-1" hidden>רשימת המתנה</button>
+			<button type="button" role="tab" id="tab-notifications" aria-controls="panel-notifications" aria-selected="false" tabindex="-1">התראות</button>
 		</nav>
 
 		<main class="content">
-			<section id="panel-notifications" class="card panel" role="tabpanel" aria-labelledby="tab-notifications">
+			<!-- Stories 1 and 2: find a free room and book it (student) -->
+			<section id="panel-search" class="card panel" role="tabpanel" aria-labelledby="tab-search" hidden>
+				<h2 class="heading-m">חיפוש חדר פנוי</h2>
+				<form id="search-form" class="form" novalidate>
+					<div class="row row-4">
+						<div class="field">
+							<label for="search-date">תאריך</label>
+							<input id="search-date" name="date" type="date" required>
+						</div>
+						<div class="field">
+							<label for="search-from">משעה</label>
+							<input id="search-from" name="from" type="time" step="900" required>
+						</div>
+						<div class="field">
+							<label for="search-to">עד שעה</label>
+							<input id="search-to" name="to" type="time" step="900" required>
+						</div>
+						<div class="field">
+							<label for="search-participants">משתתפים</label>
+							<input id="search-participants" name="participants" type="number" min="1" inputmode="numeric" required>
+						</div>
+					</div>
+					<div>
+						<button type="submit" class="btn btn-primary">חיפוש</button>
+					</div>
+				</form>
+				<p id="search-error" class="alert alert-error" role="alert" hidden>
+					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
+					<span class="alert-text"></span>
+				</p>
+				<p id="search-success" class="alert alert-success" role="status" hidden>
+					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12.5 2.8 2.8L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<span class="alert-text"></span>
+				</p>
+				<p id="search-summary" class="summary" aria-live="polite" hidden></p>
+				<ul id="search-results" class="list" aria-label="חדרים פנויים" hidden></ul>
+				<div id="search-empty" class="empty-state" hidden>
+					<p>אין חדר פנוי בזמן הזה. אפשר להירשם לרשימת ההמתנה של חדר מסוים, ונודיע לך כאן כשהוא מתפנה.</p>
+					<button type="button" id="search-to-waitlist" class="btn btn-secondary">מעבר לרשימת ההמתנה</button>
+				</div>
+			</section>
+
+			<!-- Story 3: my bookings, and cancelling one (student) -->
+			<section id="panel-mine" class="card panel" role="tabpanel" aria-labelledby="tab-mine" hidden>
+				<h2 id="mine-heading" class="heading-m" tabindex="-1">השריונים שלי</h2>
+				<p id="mine-error" class="alert alert-error" role="alert" hidden>
+					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
+					<span class="alert-text"></span>
+				</p>
+				<p id="mine-success" class="alert alert-success" role="status" hidden>
+					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12.5 2.8 2.8L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<span class="alert-text"></span>
+				</p>
+				<ul id="my-bookings" class="list" aria-labelledby="mine-heading" hidden></ul>
+				<p id="my-bookings-empty" class="empty" hidden>אין שריונים עדיין</p>
+			</section>
+
+			<section id="panel-notifications" class="card panel" role="tabpanel" aria-labelledby="tab-notifications" hidden>
 				<h2 class="heading-m">התראות</h2>
 				<p id="notifications-error" class="alert alert-error" role="alert" hidden>
 					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
@@ -103,6 +164,79 @@
 					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12.5 2.8 2.8L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 					<span class="alert-text"></span>
 				</p>
+			</section>
+
+			<!-- Stories 5 and 6: add rooms and open them for booking (administrator) -->
+			<section id="panel-rooms" class="panel stack" role="tabpanel" aria-labelledby="tab-rooms" hidden>
+				<div class="card">
+					<h2 class="heading-m">הוספת חדר</h2>
+					<form id="room-form" class="form" novalidate>
+						<div class="row row-3">
+							<div class="field">
+								<label for="room-building">בניין</label>
+								<input id="room-building" name="building" type="number" min="1" inputmode="numeric" required>
+							</div>
+							<div class="field">
+								<label for="room-number">מספר חדר</label>
+								<input id="room-number" name="number" type="number" min="1" inputmode="numeric" required>
+							</div>
+							<div class="field">
+								<label for="room-capacity">קיבולת</label>
+								<input id="room-capacity" name="capacity" type="number" min="1" inputmode="numeric" required>
+							</div>
+						</div>
+						<div>
+							<button type="submit" class="btn btn-primary">הוספת חדר</button>
+						</div>
+					</form>
+					<p id="room-error" class="alert alert-error" role="alert" hidden>
+						<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
+						<span class="alert-text"></span>
+					</p>
+					<p id="room-success" class="alert alert-success" role="status" hidden>
+						<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12.5 2.8 2.8L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<span class="alert-text"></span>
+					</p>
+				</div>
+
+				<div class="card">
+					<h2 class="heading-m">זמינות</h2>
+					<p class="muted">הזמנים שבהם אפשר לשריין את החדר. זמן שחופף לזמן קיים, או צמוד אליו, מתאחד איתו.</p>
+					<form id="window-form" class="form" novalidate>
+						<div class="row row-4">
+							<div class="field">
+								<label for="window-room">חדר</label>
+								<select id="window-room" name="room" required></select>
+							</div>
+							<div class="field">
+								<label for="window-date">תאריך</label>
+								<input id="window-date" name="date" type="date" required>
+							</div>
+							<div class="field">
+								<label for="window-from">משעה</label>
+								<input id="window-from" name="from" type="time" step="900" required>
+							</div>
+							<div class="field">
+								<label for="window-to">עד שעה</label>
+								<input id="window-to" name="to" type="time" step="900" required>
+							</div>
+						</div>
+						<div>
+							<button type="submit" class="btn btn-primary">הוספת זמינות</button>
+						</div>
+					</form>
+					<p id="window-error" class="alert alert-error" role="alert" hidden>
+						<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
+						<span class="alert-text"></span>
+					</p>
+					<p id="window-success" class="alert alert-success" role="status" hidden>
+						<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12.5 2.8 2.8L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<span class="alert-text"></span>
+					</p>
+					<h3 id="windows-heading" class="heading-s">הזמנים שבהם החדר פתוח</h3>
+					<ul id="windows" class="list" aria-labelledby="windows-heading" hidden></ul>
+					<p id="windows-empty" class="empty" hidden></p>
+				</div>
 			</section>
 		</main>
 	</div>
