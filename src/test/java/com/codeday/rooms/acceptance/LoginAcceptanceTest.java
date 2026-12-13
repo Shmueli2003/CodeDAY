@@ -3,7 +3,6 @@ package com.codeday.rooms.acceptance;
 import static com.codeday.rooms.acceptance.TestData.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 class LoginAcceptanceTest extends AcceptanceTestBase {
@@ -28,7 +27,6 @@ class LoginAcceptanceTest extends AcceptanceTestBase {
     }
 
     @Test
-    @Tag("pending") // needs GET /bookings/mine (story 3)
     void operationWithInvalidTokenIsUnauthenticated() {
         Result<?> r = bridge.myBookings("not-a-token");
         assertThat(r.errorCode()).isEqualTo(ErrorCodes.UNAUTHENTICATED);

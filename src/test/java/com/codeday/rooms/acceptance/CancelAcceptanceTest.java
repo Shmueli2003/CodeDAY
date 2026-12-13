@@ -4,11 +4,9 @@ import static com.codeday.rooms.acceptance.TestData.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Story 3: see my bookings and cancel one I no longer need. */
-@Tag("pending")
 class CancelAcceptanceTest extends AcceptanceTestBase {
 
     private String bookingId;
