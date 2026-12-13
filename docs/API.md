@@ -132,3 +132,24 @@ arrive together are handled one after the other, so only one of them succeeds.
 | 4 | 400 | `CAPACITY` | `participants` is more than the room's capacity |
 | 5 | 409 | `NOT_AVAILABLE` | the time is not inside the room's availability on that date |
 | 6 | 409 | `OVERLAP` | an active booking of the room overlaps the time (touching is fine) |
+
+## Story 3: my bookings and cancelling
+
+`GET /api/bookings/mine` (student): `200` with the caller's bookings, active and
+cancelled, sorted by date and then start time. Each item has the same fields as
+the booking returned by `POST /api/bookings`; `status` is `ACTIVE` or `CANCELLED`.
+
+`DELETE /api/bookings/{id}` (student, owner only): `204`. The booking stays in
+the list with `status: "CANCELLED"` and no longer blocks the room, so the time
+shows up in searches again and can be booked.
+
+| HTTP | `error` | When |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | no matching identification headers |
+| 403 | `FORBIDDEN` | the caller is an administrator, or the booking belongs to someone else |
+| 404 | `NOT_FOUND` | no booking with that id |
+| 409 | `ALREADY_CANCELLED` | the booking was already cancelled |
+
+A rejected cancellation changes nothing. After a cancellation the server
+publishes `BookingCancelled(booking)` inside the same storage transaction;
+the waitlist (story 4) listens to it.
