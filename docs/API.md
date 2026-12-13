@@ -165,3 +165,29 @@ shows up in searches again and can be booked.
 A rejected cancellation changes nothing. After a cancellation the server
 publishes `BookingCancelled(booking)` inside the same storage transaction;
 the waitlist (story 4) listens to it.
+
+## Story 4: waitlist and notifications
+
+`POST /waitlist` `{building, number, date, from, to}` (student) puts the caller on
+the waitlist for a time that an active booking of that room already takes (fully
+or in part). It returns `201` with the entry
+`{id, userId, building, number, date, from, to, createdAt}`. Checks, in order:
+
+| HTTP | `error` | When |
+|---|---|---|
+| 403 | `FORBIDDEN` | the caller is not a student |
+| 400 | `INVALID` | a field is missing or malformed, start not before end, a start (date and time) that already passed |
+| 404 | `NOT_FOUND` | the room does not exist |
+| 409 | `NOT_AVAILABLE` | the time is not inside one availability window of the room |
+| 400 | `INVALID` | the time is free: book it instead of waiting |
+| 409 | `DUPLICATE` | the caller already waits for that room, day and exact time |
+
+`GET /notifications` (any role) returns the caller's notifications, newest first:
+`[{id, userId, message, createdAt, read}]`.
+
+**When a booking is cancelled.** The cancel (story 3) publishes
+`booking.BookingCancelled(Booking booking)` inside its storage transaction.
+`WaitlistService` listens: every student waiting for the same room and day,
+whose time overlaps the cancelled one and has no other active booking left in
+it, gets a notification (in Hebrew, naming the room, day and time) and leaves
+the waitlist. Everyone who qualifies is told; whoever books first gets the room.
