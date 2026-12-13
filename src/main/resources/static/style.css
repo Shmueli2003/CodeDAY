@@ -1,18 +1,35 @@
-/* Tokens from the Figma file "CodeDAY – חדרי לימוד (UI)" (collection "CodeDAY tokens"). */
+/*
+ * Tokens from the Figma file "CodeDAY – חדרי לימוד (UI)" (collection "CodeDAY tokens").
+ * The colors are the eXlab's materials: steel-black frames and track lights, charcoal
+ * upholstery, gray carpet tiles with an orange one here and there, frosted amber glass,
+ * oak table tops and green plants. Text colors pass WCAG AA on white and on the page.
+ */
 :root {
-	--color-bg-page: #f3f5f9;
+	--color-bg-page: #f1f0ec;
 	--color-bg-surface: #ffffff;
-	--color-text-primary: #172033;
-	--color-text-muted: #5a6478;
+	--color-text-primary: #1f2023;
+	--color-text-muted: #5c5e62;
 	--color-text-on-primary: #ffffff;
-	--color-border: #d5dbe5;
-	--color-brand: #2350b8;
-	--color-brand-hover: #1c42a0;
-	--color-brand-subtle: #e8eefb;
-	--color-success-bg: #e5f4ec;
-	--color-success-text: #1b6b45;
+	--color-border: #d9d7d1;
+	--color-brand: #a84b0c;
+	--color-brand-hover: #8a3d09;
+	--color-brand-subtle: #fbe8d6;
+	--color-success-bg: #e5f1e4;
+	--color-success-text: #2b6a37;
 	--color-danger-bg: #fcebea;
 	--color-danger-text: #a3271d;
+	--color-focus: var(--color-brand);
+
+	/* The eXlab's materials, for the map and the decoration */
+	--color-steel: #1f2023;
+	--color-amber: #ea8f3c;
+	--color-glass: #f5c58c;
+	--color-wood: #e2cfa9;
+	--color-sofa: #55575b;
+	--color-carpet-dark: #8c8d8f;
+	--color-carpet-mid: #a3a4a6;
+	--color-carpet-light: #e6e6e3;
+	--color-carpet-pale: #d8d8d5;
 
 	--space-4: 4px;
 	--space-8: 8px;
@@ -25,8 +42,12 @@
 	--radius-sm: 8px;
 	--radius-md: 12px;
 
-	/* Heebo is the design font; the rest are Hebrew-capable fallbacks already on most machines. */
-	--font: "Heebo", "Assistant", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+	/*
+	 * Heebo is the design font; the rest are fallbacks already on most machines. Arial comes
+	 * before Arial Hebrew: on a Mac, Arial Hebrew draws digits low and small and the dash in
+	 * "10:00–12:00" high, so the Latin letters, digits and dashes come from Arial.
+	 */
+	--font: "Heebo", "Assistant", "Segoe UI", Arial, "Arial Hebrew", sans-serif;
 }
 
 *,
@@ -66,8 +87,20 @@ body {
 
 h1,
 h2,
+h3,
+h4,
 p {
 	margin: 0;
+}
+
+a {
+	color: var(--color-brand);
+}
+
+a:focus-visible {
+	outline: 3px solid var(--color-focus);
+	outline-offset: 2px;
+	border-radius: 2px;
 }
 
 .heading-l {
@@ -86,6 +119,12 @@ p {
 .heading-m {
 	font-size: 20px;
 	line-height: 28px;
+	font-weight: 600;
+}
+
+.heading-xs {
+	font-size: 14px;
+	line-height: 20px;
 	font-weight: 600;
 }
 
@@ -142,7 +181,8 @@ p {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
 	width: 100%;
 	min-height: 48px;
 	padding: var(--space-12);
@@ -159,8 +199,14 @@ p {
 	opacity: 1;
 }
 
+.field textarea {
+	min-height: 72px;
+	resize: vertical;
+}
+
 .field input:focus-visible,
-.field select:focus-visible {
+.field select:focus-visible,
+.field textarea:focus-visible {
 	outline: none;
 	border-color: var(--color-brand);
 	box-shadow: 0 0 0 3px var(--color-brand-subtle);
@@ -185,7 +231,7 @@ p {
 }
 
 .btn:focus-visible {
-	outline: 3px solid var(--color-brand-subtle);
+	outline: 3px solid var(--color-focus);
 	outline-offset: 2px;
 }
 
@@ -251,27 +297,59 @@ p {
 	color: var(--color-success-text);
 }
 
-/* Login */
+/* Login: on the carpet tiles, with one orange tile */
 .login-screen {
 	display: grid;
 	place-items: center;
 	min-height: 100vh;
 	padding: var(--space-24);
+	background:
+		linear-gradient(var(--color-amber), var(--color-amber)) 144px 96px / 48px 48px no-repeat,
+		repeating-conic-gradient(var(--color-carpet-light) 0 25%, #ecebe7 0 50%) 0 0 / 96px 96px;
 }
 
 .login-card {
 	width: min(420px, 100%);
+	border-top: 6px solid var(--color-amber);
 }
 
-/* App header */
+/* App header: steel black, over a strip of carpet tiles */
 .app-header {
+	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-16);
-	padding: var(--space-16) var(--space-32);
-	background: var(--color-bg-surface);
-	border-bottom: 1px solid var(--color-border);
+	padding: var(--space-16) var(--space-32) calc(var(--space-16) + 8px);
+	background: var(--color-steel);
+	color: var(--color-text-on-primary);
+}
+
+.app-header::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	height: 8px;
+	background:
+		linear-gradient(var(--color-amber), var(--color-amber)) 96px 0 / 8px 8px no-repeat,
+		linear-gradient(var(--color-amber), var(--color-amber)) 448px 0 / 8px 8px no-repeat,
+		repeating-conic-gradient(var(--color-carpet-dark) 0 25%, var(--color-carpet-mid) 0 50%) 0 0 / 16px 16px;
+}
+
+.app-header .btn-secondary {
+	background: transparent;
+	color: var(--color-text-on-primary);
+	border-color: rgb(255 255 255 / 45%);
+}
+
+.app-header .btn-secondary:hover:not(:disabled) {
+	background: rgb(255 255 255 / 10%);
+}
+
+/* The brand color is too dark to see on the header; the amber is not. */
+.app-header .btn:focus-visible {
+	outline-color: var(--color-amber);
 }
 
 .brand,
@@ -291,8 +369,8 @@ p {
 	width: 36px;
 	height: 36px;
 	border-radius: var(--radius-sm);
-	background: var(--color-brand);
-	color: var(--color-text-on-primary);
+	background: var(--color-amber);
+	color: var(--color-steel);
 }
 
 .logo svg {
@@ -331,7 +409,7 @@ p {
 }
 
 .tabs [role="tab"]:focus-visible {
-	outline: 3px solid var(--color-brand-subtle);
+	outline: 3px solid var(--color-focus);
 	outline-offset: -3px;
 }
 
@@ -521,6 +599,328 @@ p {
 	color: var(--color-text-muted);
 }
 
+/* A room's use, furniture and technology */
+.details-list {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: var(--space-4) var(--space-16);
+	margin: 0;
+	font-size: 14px;
+	line-height: 20px;
+}
+
+.details-list dt {
+	font-weight: 600;
+}
+
+.details-list dd {
+	margin: 0;
+}
+
+/* Under a room in the search, closed until asked for */
+.room-details summary {
+	width: fit-content;
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	color: var(--color-brand);
+	cursor: pointer;
+}
+
+.room-details summary:focus-visible,
+.more-fields > summary:focus-visible {
+	outline: 3px solid var(--color-focus);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+.room-details[open] summary {
+	margin-bottom: var(--space-8);
+}
+
+/* The administrator's optional room details */
+.more-fields {
+	padding: var(--space-12) var(--space-16);
+	border: 1px dashed var(--color-border);
+	border-radius: var(--radius-sm);
+}
+
+.more-fields > summary {
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.more-fields-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-16);
+	margin-top: var(--space-16);
+}
+
+/* ---------- The eXlab ---------- */
+.space-intro {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-8);
+}
+
+.eyebrow {
+	align-self: flex-start;
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	color: var(--color-brand);
+}
+
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-8);
+	margin: var(--space-4) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.facts li {
+	padding: var(--space-4) var(--space-12);
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 500;
+	background: var(--color-bg-page);
+	border: 1px solid var(--color-border);
+	border-radius: 999px;
+}
+
+.space-map-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-8);
+}
+
+/* The floor: steel-black frames between the spaces, as in the glass walls. Right to left.
+   Every area must be a rectangle, or the browser drops the whole layout. */
+.space-map {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	grid-auto-rows: minmax(96px, auto);
+	grid-template-areas:
+		"w1 w1 m1 m2 cs cs"
+		"w1 w1 m1 m2 cs cs"
+		"open open open w23 w4 gr"
+		"open open open aud aud gr";
+	gap: 6px;
+	padding: 6px;
+	background: var(--color-steel);
+	border-radius: var(--radius-md);
+}
+
+.space-map:empty {
+	display: none;
+}
+
+[data-area="w1"] { grid-area: w1; }
+[data-area="m1"] { grid-area: m1; }
+[data-area="m2"] { grid-area: m2; }
+[data-area="cs"] { grid-area: cs; }
+[data-area="w23"] { grid-area: w23; }
+[data-area="gr"] { grid-area: gr; }
+[data-area="w4"] { grid-area: w4; }
+[data-area="open"] { grid-area: open; }
+[data-area="aud"] { grid-area: aud; }
+
+.tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-end;
+	gap: 2px;
+	min-width: 0;
+	padding: var(--space-12);
+	font: inherit;
+	text-align: start;
+	color: var(--color-text-primary);
+	border: 0;
+	border-radius: 4px;
+	overflow-wrap: anywhere;
+}
+
+button.tile {
+	cursor: pointer;
+}
+
+button.tile:hover {
+	filter: brightness(1.05);
+}
+
+button.tile:focus-visible {
+	outline: 3px solid #ffffff;
+	outline-offset: 1px;
+}
+
+/* The chosen room: a steel frame with a white line inside, seen on every material */
+button.tile[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 3px var(--color-steel), inset 0 0 0 6px #ffffff;
+}
+
+button.tile[aria-pressed="true"]::after {
+	content: "";
+	position: absolute;
+	top: 12px;
+	inset-inline-end: 12px;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: var(--color-steel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 12.5 3.2 3.2L17 9' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+
+.tile-name {
+	font-size: 20px;
+	line-height: 24px;
+	font-weight: 700;
+}
+
+.tile-line {
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 500;
+}
+
+/* Frosted amber glass, with its frosted band */
+.tile-glass {
+	background:
+		linear-gradient(180deg, transparent 30%, rgb(255 255 255 / 38%) 30% 52%, transparent 52%),
+		linear-gradient(135deg, #f8d3a6, var(--color-glass) 60%, #efb877);
+}
+
+/* Light carpet tiles */
+.tile-workshop {
+	background: repeating-conic-gradient(var(--color-carpet-light) 0 25%, var(--color-carpet-pale) 0 50%) 0 0 / 32px 32px;
+}
+
+/* White desks with a row of black screens, above the text */
+.tile-desks {
+	padding-top: calc(var(--space-12) + 24px);
+	background:
+		radial-gradient(circle, var(--color-steel) 0 4px, transparent 4.5px) right 6px top 8px / 22px 18px repeat-x,
+		#fbfbf9;
+}
+
+/* Oak */
+.tile-wood {
+	background:
+		repeating-linear-gradient(90deg, rgb(120 80 30 / 8%) 0 2px, transparent 2px 11px),
+		var(--color-wood);
+}
+
+/* Charcoal upholstery */
+.tile-lounge {
+	color: var(--color-text-on-primary);
+	background:
+		repeating-linear-gradient(45deg, rgb(255 255 255 / 6%) 0 2px, transparent 2px 5px),
+		var(--color-sofa);
+}
+
+/* The orange of the columns */
+.tile-games {
+	background: var(--color-amber);
+}
+
+/* Not in the system yet: the material in gray */
+.tile-missing {
+	filter: grayscale(1);
+}
+
+/* The open floor: darker carpet tiles, no walls */
+.tile-open {
+	justify-content: flex-start;
+	background: repeating-conic-gradient(var(--color-carpet-mid) 0 25%, var(--color-carpet-dark) 0 50%) 0 0 / 40px 40px;
+}
+
+.tile-label {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: var(--space-4) var(--space-8);
+	background: rgb(255 255 255 / 92%);
+	border-radius: 4px;
+}
+
+.tile-open[data-area="open"]::after {
+	content: "";
+	position: absolute;
+	left: 20px;
+	bottom: 20px;
+	width: 20px;
+	height: 20px;
+	background: var(--color-amber);
+}
+
+.legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-8) var(--space-16);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--color-text-muted);
+}
+
+.legend li {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-8);
+}
+
+.swatch {
+	width: 16px;
+	height: 16px;
+	border: 1px solid var(--color-steel);
+	border-radius: 3px;
+}
+
+.swatch-glass { background: var(--color-glass); }
+.swatch-workshop { background: repeating-conic-gradient(var(--color-carpet-light) 0 25%, var(--color-carpet-pale) 0 50%) 0 0 / 8px 8px; }
+.swatch-games { background: var(--color-amber); }
+.swatch-desks { background: #fbfbf9; }
+.swatch-wood { background: var(--color-wood); }
+.swatch-lounge { background: var(--color-sofa); }
+.swatch-open { background: repeating-conic-gradient(var(--color-carpet-mid) 0 25%, var(--color-carpet-dark) 0 50%) 0 0 / 8px 8px; }
+
+.space-details {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-12);
+	padding: var(--space-20);
+	background: var(--color-bg-page);
+	border: 1px solid var(--color-border);
+	border-inline-start: 4px solid var(--color-amber);
+	border-radius: var(--radius-sm);
+}
+
+.space-details h3:focus-visible {
+	outline: 3px solid var(--color-focus);
+	outline-offset: 4px;
+	border-radius: 2px;
+}
+
+.space-open {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-8);
+}
+
+.space-footer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+	padding-top: var(--space-16);
+	border-top: 1px solid var(--color-border);
+}
+
 .noscript {
 	padding: var(--space-24);
 	text-align: center;
@@ -586,5 +986,27 @@ p {
 
 	.tab-badge {
 		margin-inline-start: var(--space-4);
+	}
+
+	/* The map in two columns, top to bottom */
+	.space-map {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-rows: minmax(84px, auto);
+		grid-template-areas:
+			"w1 w1"
+			"m1 m2"
+			"cs cs"
+			"w23 w4"
+			"gr gr"
+			"open open"
+			"aud aud";
+	}
+
+	.details-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.details-list dd {
+		margin-bottom: var(--space-8);
 	}
 }
