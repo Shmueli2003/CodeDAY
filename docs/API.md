@@ -103,3 +103,32 @@ A room is listed when all of these hold:
 | 403 | `FORBIDDEN` | the caller is an administrator |
 
 An empty list means no room is free; it is not an error.
+
+## Story 2: book a room
+
+`POST /api/bookings` (student)
+
+```json
+{ "building": 12, "number": 101, "date": "2027-01-10", "from": "10:00", "to": "12:00", "participants": 3 }
+```
+
+`201` with the booking, which is the confirmation:
+
+```json
+{ "id": "5b0c…", "userId": "111111118", "building": 12, "number": 101, "date": "2027-01-10",
+  "from": "10:00", "to": "12:00", "participants": 3, "status": "ACTIVE" }
+```
+
+The checks run in this order, and the first one that fails decides the answer.
+A rejected request saves nothing. Two requests for the same room and time that
+arrive together are handled one after the other, so only one of them succeeds.
+
+| Order | HTTP | `error` | When |
+|---|---|---|---|
+| — | 401 | `UNAUTHENTICATED` | no matching identification headers |
+| 1 | 403 | `FORBIDDEN` | the caller is an administrator |
+| 2 | 400 | `INVALID` | missing or malformed body or field, `participants` < 1, `from` not before `to`, or the start has already passed |
+| 3 | 404 | `NOT_FOUND` | no room with that building and number |
+| 4 | 400 | `CAPACITY` | `participants` is more than the room's capacity |
+| 5 | 409 | `NOT_AVAILABLE` | the time is not inside the room's availability on that date |
+| 6 | 409 | `OVERLAP` | an active booking of the room overlaps the time (touching is fine) |
