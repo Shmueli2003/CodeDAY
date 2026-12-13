@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>חדרי לימוד</title>
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232350B8'/%3E%3Cpath d='M9 10.5A1.5 1.5 0 0 1 10.5 9H15v14h-4.5A1.5 1.5 0 0 1 9 21.5v-11ZM17 9h4.5a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5H17V9Z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+	<link rel="stylesheet" href="style.css">
+	<script src="app.js" defer></script>
+</head>
+<body>
+	<noscript><p class="noscript">האתר צריך JavaScript כדי לעבוד.</p></noscript>
+
+	<!-- Login: shown until someone logs in -->
+	<main id="login-screen" class="login-screen">
+		<form id="login-form" class="card login-card" novalidate>
+			<h1 class="heading-l">חדרי לימוד</h1>
+			<p class="muted">שריון חדרי לימוד בקמפוס</p>
+			<div class="field">
+				<label for="login-id">תעודת זהות</label>
+				<input id="login-id" name="idNumber" inputmode="numeric" autocomplete="username" placeholder="9 ספרות" required>
+			</div>
+			<div class="field">
+				<label for="login-email">אימייל</label>
+				<input id="login-email" name="email" type="email" dir="ltr" autocomplete="email" placeholder="name@campus.ac.il" required>
+			</div>
+			<p id="login-error" class="alert alert-error" role="alert" hidden>
+				<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
+				<span class="alert-text"></span>
+			</p>
+			<button type="submit" class="btn btn-primary btn-block">כניסה</button>
+		</form>
+	</main>
+
+	<!-- The app after login -->
+	<div id="app-screen" hidden>
+		<header class="app-header">
+			<div class="brand">
+				<span class="logo" aria-hidden="true">
+					<svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13ZM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13V4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+				</span>
+				<h1 class="heading-m">חדרי לימוד</h1>
+			</div>
+			<div class="user">
+				<span id="greeting"></span>
+				<button id="logout" type="button" class="btn btn-secondary">יציאה</button>
+			</div>
+		</header>
+
+		<nav class="tabs" role="tablist" aria-label="אזורים">
+			<button type="button" role="tab" id="tab-notifications" aria-controls="panel-notifications" aria-selected="true">התראות</button>
+			<button type="button" role="tab" id="tab-waitlist" aria-controls="panel-waitlist" aria-selected="false" tabindex="-1">רשימת המתנה</button>
+		</nav>
+
+		<main class="content">
+			<section id="panel-notifications" class="card panel" role="tabpanel" aria-labelledby="tab-notifications">
+				<h2 class="heading-m">התראות</h2>
+				<p id="notifications-error" class="alert alert-error" role="alert" hidden>
+					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
+					<span class="alert-text"></span>
+				</p>
+				<ul id="notifications" class="notifications" hidden></ul>
+				<p id="notifications-empty" class="empty" hidden>אין התראות</p>
+			</section>
+
+			<section id="panel-waitlist" class="card panel" role="tabpanel" aria-labelledby="tab-waitlist" hidden>
+				<h2 class="heading-m">הצטרפות לרשימת המתנה</h2>
+				<p class="muted">החדר תפוס בזמן שרצית? הירשמו, ונודיע לכם כאן ברגע שהוא מתפנה.</p>
+				<form id="waitlist-form" class="form" novalidate>
+					<div class="row row-2">
+						<div class="field">
+							<label for="wl-building">בניין</label>
+							<input id="wl-building" name="building" type="number" min="1" inputmode="numeric" required>
+						</div>
+						<div class="field">
+							<label for="wl-number">חדר</label>
+							<input id="wl-number" name="number" type="number" min="1" inputmode="numeric" required>
+						</div>
+					</div>
+					<div class="row row-3">
+						<div class="field">
+							<label for="wl-date">תאריך</label>
+							<input id="wl-date" name="date" type="date" required>
+						</div>
+						<div class="field">
+							<label for="wl-from">משעה</label>
+							<input id="wl-from" name="from" type="time" step="900" required>
+						</div>
+						<div class="field">
+							<label for="wl-to">עד שעה</label>
+							<input id="wl-to" name="to" type="time" step="900" required>
+						</div>
+					</div>
+					<div>
+						<button type="submit" class="btn btn-primary">הצטרפות לרשימת ההמתנה</button>
+					</div>
+				</form>
+				<p id="waitlist-error" class="alert alert-error" role="alert" hidden>
+					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.25" fill="currentColor"/></svg>
+					<span class="alert-text"></span>
+				</p>
+				<p id="waitlist-success" class="alert alert-success" role="status" hidden>
+					<svg class="alert-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="m8 12.5 2.8 2.8L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<span class="alert-text"></span>
+				</p>
+			</section>
+		</main>
+	</div>
+</body>
+</html>
