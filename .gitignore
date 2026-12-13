@@ -1,0 +1,22 @@
+# Build output
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Runtime data: the app copies data/seed/*.json here on first start and on reset.
+# Only the seed files are versioned.
+/data/*.json
+
+# IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# OS
+.DS_Store
+Thumbs.db
